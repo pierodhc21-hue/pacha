@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PACHA · Cierre de minas</title>
+<meta name="claude:search" content="PACHA es una app móvil de gestión social y ambiental del cierre de minas, parecida a Borealis: registra grupos de interés, interacciones, quejas y reclamos, compromisos, avance del plan de cierre, resultados de monitoreo frente a estándares de calidad ambiental y riesgos. Tiene panel con semáforos, matriz influencia–interés, cronograma tipo Gantt y mapa de calor de riesgos. Funciona sin señal y se sincroniza con el equipo.">
+<meta name="theme-color" content="#0f3d3e">
+<meta name="description" content="Gestión social y ambiental del cierre de minas. Creado por Piero Huanqui.">
+<meta name="author" content="Piero Huanqui">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PACHA">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#ffffff;--card:#f2f5f3;--card2:#e6ece9;--ink:#12201f;--mut:#566866;--line:#d5dedb;--pri:#0f3d3e;--pri-ink:#0f3d3e;--cu:#c8642a;--cu-ink:#a84e1c;--ok:#23794a;--okb:#dcefe3;--warn:#9a6500;--warnb:#fbeccb;--bad:#b3261e;--badb:#f8dcd9;--info:#2d5d7b;--infob:#dde9f1;--gant:#bcd3d1;--sh:0 10px 30px rgba(0,0,0,.18)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0c1515;--card:#142121;--card2:#1b2b2b;--ink:#e6eeec;--mut:#95a9a6;--line:#273a3a;--pri-ink:#7cc7c0;--cu-ink:#ef9a63;--ok:#5fc98c;--okb:#163626;--warn:#f0bd52;--warnb:#3a2e12;--bad:#ff8a80;--badb:#3e1a18;--info:#8cc3e6;--infob:#16293a;--gant:#2a4a49}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0c1515;--card:#142121;--card2:#1b2b2b;--ink:#e6eeec;--mut:#95a9a6;--line:#273a3a;--pri-ink:#7cc7c0;--cu-ink:#ef9a63;--ok:#5fc98c;--okb:#163626;--warn:#f0bd52;--warnb:#3a2e12;--bad:#ff8a80;--badb:#3e1a18;--info:#8cc3e6;--infob:#16293a;--gant:#2a4a49}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;font-weight:700}
+button,input,select,textarea{font:inherit;color:inherit}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:3px solid var(--cu);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:30;background:var(--pri);color:#fff;padding:calc(env(safe-area-inset-top) + 8px) 14px 8px;display:flex;align-items:center;gap:10px}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto;text-decoration:none;color:#fff}
+.brand svg{width:34px;height:34px}
+.brand b{font-size:19px;letter-spacing:.5px;display:block;line-height:1}
+.brand small{font-size:12px;opacity:.8;display:block}
+.tbtn{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:12px;min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;cursor:pointer}
+.sync{font-size:13px;font-weight:600;white-space:nowrap}
+.sync .dot{width:9px;height:9px;border-radius:50%;background:#9fb;display:inline-block}
+.sync.off .dot{background:#ffb4a8}.sync.pend .dot{background:#ffd27a}.sync.wait .dot{background:#ccc;animation:bl 1s infinite}
+@keyframes bl{50%{opacity:.2}}
+.shell{display:grid;grid-template-columns:minmax(0,1fr)}
+.side{display:none}
+main{padding:16px 16px calc(110px + env(safe-area-inset-bottom));max-width:1240px;width:100%;margin:0 auto}
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
+.bnav a,.bnav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 7px;font-size:12px;color:var(--mut);text-decoration:none;background:none;border:0;cursor:pointer;min-height:56px}
+.bnav .on{color:var(--pri-ink);font-weight:700}
+.fab{position:fixed;right:16px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:31;width:60px;height:60px;border-radius:20px;border:0;background:var(--cu);color:#fff;box-shadow:var(--sh);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.fab .i{width:30px;height:30px;stroke-width:2.4}
+@media(min-width:900px){
+ .shell{grid-template-columns:230px minmax(0,1fr)}
+ .side{display:flex;flex-direction:column;gap:2px;padding:16px 10px;position:sticky;top:60px;height:calc(100vh - 60px);overflow:auto;border-right:1px solid var(--line)}
+ .side a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;color:var(--ink);text-decoration:none;font-weight:500}
+ .side a.on{background:var(--card2);color:var(--pri-ink);font-weight:700}
+ .side .credit{margin-top:auto;font-size:12px;color:var(--mut);padding:12px}
+ .bnav{display:none}.fab{bottom:24px;right:24px}
+ main{padding:24px 28px 60px}
+}
+</style>
+<header class="top">
+ <a class="brand" href="#inicio" aria-label="PACHA inicio">
+  <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#c8642a"/><path d="M5 27h30M9 23h22M13 19h14M17 15h6" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M20 15c0-4 2-6 5-7-1 3-2 5-5 7z" fill="#bfe8c9"/></svg>
+  <span><b>PACHA</b><small>Cierre de minas</small></span>
+ </a>
+ <button class="tbtn sync wait" id="sync" type="button" aria-label="Estado de sincronización"><span class="dot"></span><span id="syncT">Cargando…</span></button>
+ <button class="tbtn" id="btnSearch" type="button" aria-label="Buscar"><svg class="i" viewBox="0 0 24 24"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3"/></svg></button>
+</header>
+
+<style>
+.hero{background:var(--pri);color:#fff;border-radius:22px;padding:20px;display:grid;gap:16px;margin-bottom:18px}
+.hero small{opacity:.85;font-size:13px}
+.hero h1{font-size:clamp(26px,5.4vw,44px);margin:4px 0 6px;line-height:1.05}
+.hero p{margin:0;opacity:.9;font-size:15px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:760px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kpi{background:rgba(255,255,255,.1);border-radius:16px;padding:12px 14px;border:0;color:#fff;text-align:left;cursor:pointer;display:block;width:100%}
+.kpi .n{font-size:34px;font-weight:700;line-height:1}
+.kpi .l{font-size:13px;opacity:.9;margin-top:4px;display:block}
+.kpi .s{font-size:12.5px;opacity:.8;display:block}
+.kpi.al .n{color:#ffb38a}
+.pb{height:10px;border-radius:6px;background:rgba(255,255,255,.18);position:relative;overflow:hidden;margin-top:8px}
+.pb i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
+.sec{margin:22px 0}
+.sec>h2{font-size:21px;margin-bottom:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sec>h2 small{font-size:13px;font-weight:500;color:var(--mut)}
+.g2{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:820px){.g2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.box{background:var(--card);border-radius:18px;padding:16px}
+.box h3{font-size:16px;margin-bottom:10px}
+.rowbar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.6em;gap:8px;align-items:center;font-size:14px;margin:7px 0}
+.rowbar .tr{height:14px;background:var(--card2);border-radius:7px;position:relative;overflow:hidden}
+.rowbar .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:7px}
+.rowbar .tr em{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--ink);border-radius:2px}
+.rowbar b{text-align:right;font-variant-numeric:tabular-nums}
+.leg{font-size:12.5px;color:var(--mut);display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}
+.leg span::before{content:"";display:inline-block;width:12px;height:8px;border-radius:3px;margin-right:5px;background:var(--c)}
+.att{display:grid;gap:8px}
+.att button{display:flex;gap:10px;align-items:flex-start;text-align:left;background:var(--card);border:0;border-radius:14px;padding:12px 14px;cursor:pointer;width:100%}
+.att .t{font-weight:600}.att .s{font-size:13.5px;color:var(--mut)}
+.att .ico{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none}
+.funnel{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.funnel div{background:var(--card);border-radius:12px;padding:10px 6px;text-align:center}
+.funnel b{display:block;font-size:24px}.funnel span{font-size:11.5px;color:var(--mut);line-height:1.2;display:block}
+@media(max-width:520px){.funnel{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.qa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:760px){.qa{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.qa button{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;cursor:pointer;font-weight:600;text-align:left;min-height:84px}
+.qa button .i{color:var(--cu-ink)}
+.demo{background:var(--warnb);color:var(--ink);border-radius:14px;padding:10px 14px;font-size:14px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.demo button{margin-left:auto}
+</style>
+<div class="shell">
+ <nav class="side" id="side" aria-label="Secciones"></nav>
+ <main id="main" tabindex="-1"><p style="color:var(--mut)">Abriendo PACHA…</p></main>
+</div>
+
+<nav class="bnav" id="bnav" aria-label="Navegación principal"></nav>
+<button class="fab" id="fab" type="button" aria-label="Registrar algo nuevo"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+
+<style>
+.vh{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.vh h1{font-size:clamp(26px,4.6vw,38px);margin-right:auto}
+.vh p{margin:4px 0 0;color:var(--mut);font-size:15px;flex-basis:100%}
+.btn{border:2px solid var(--line);background:var(--bg);border-radius:12px;min-height:44px;padding:0 14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;justify-content:center;text-decoration:none;color:var(--ink)}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn.cu{background:var(--cu);border-color:var(--cu);color:#fff}
+.btn.dan{color:var(--bad);border-color:var(--bad)}
+.btn.sm{min-height:36px;padding:0 10px;font-size:14px}
+.srch{width:100%;min-height:48px;border:2px solid var(--line);border-radius:14px;padding:0 14px;background:var(--bg);font-size:16px}
+.chips{display:flex;gap:8px;padding:10px 0 4px}
+.chip{flex:none;border:2px solid var(--line);background:var(--bg);border-radius:999px;min-height:38px;padding:0 14px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.list{display:grid;gap:10px;margin-top:10px}
+@media(min-width:900px){.list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card{display:block;width:100%;text-align:left;background:var(--card);border:0;border-radius:16px;padding:14px 16px;cursor:pointer}
+.card:hover{background:var(--card2)}
+.ct{display:flex;gap:10px;align-items:flex-start}
+.ct b{margin-right:auto;font-size:16.5px;line-height:1.3}
+.cs{font-size:14px;color:var(--mut);margin-top:3px}
+.b{flex:none;font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.b.ok{background:var(--okb);color:var(--ok)}.b.warn,.b.warn2{background:var(--warnb);color:var(--warn)}.b.bad{background:var(--badb);color:var(--bad)}.b.info{background:var(--infob);color:var(--info)}
+.mbar{height:8px;background:var(--card2);border-radius:5px;margin-top:10px;position:relative;overflow:hidden}
+.mbar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--cu)}
+.mbar em{position:absolute;top:0;bottom:0;width:3px;background:var(--ink)}
+.empty{background:var(--card);border-radius:18px;padding:26px 18px;text-align:center;color:var(--mut)}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
+.quad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.quad>div{border-radius:16px;padding:12px;min-height:110px}
+.quad h4{margin:0 0 6px;font-size:14px}
+.quad h4 small{display:block;font-weight:500;color:var(--mut);font-size:12px}
+.quad .q1{background:var(--badb)}.quad .q2{background:var(--warnb)}.quad .q3{background:var(--infob)}.quad .q4{background:var(--card)}
+.tag{display:inline-block;background:var(--bg);border:0;border-radius:999px;padding:3px 10px;margin:3px 3px 0 0;font-size:13px;cursor:pointer;color:var(--ink)}
+.axis{font-size:12px;color:var(--mut);display:flex;justify-content:space-between;margin-top:6px}
+.gantt{background:var(--card);border-radius:18px;padding:14px}
+.gr{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr);gap:8px;align-items:center;font-size:13px;padding:4px 0;cursor:pointer}
+.gr .lb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gt{position:relative;height:18px;background:var(--card2);border-radius:5px}
+.gt i{position:absolute;top:2px;bottom:2px;border-radius:4px;background:var(--gant)}
+.gt i u{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--cu);text-decoration:none}
+.gt .tod{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--bad)}
+.heat{display:grid;grid-template-columns:2.2em repeat(5,minmax(0,1fr));gap:4px;font-size:13px}
+.heat button{border:0;border-radius:8px;aspect-ratio:1.4;font-weight:700;font-size:16px;cursor:pointer;color:#111}
+.heat .ax{display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:12px}
+.heat button.sel{outline:3px solid var(--ink)}
+</style>
+
+<style>
+.ov{position:fixed;inset:0;z-index:50;background:rgba(5,15,15,.55);display:none;align-items:flex-end;justify-content:center}
+.ov.on{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 18px calc(22px + env(safe-area-inset-bottom));box-shadow:var(--sh)}
+@media(min-width:760px){.ov{align-items:center}.sheet{border-radius:22px;max-height:88vh}}
+.sh-h{display:flex;gap:10px;align-items:flex-start;margin-bottom:12px;position:sticky;top:-16px;background:var(--bg);padding:6px 0;z-index:2}
+.sh-h h2{font-size:22px}.sh-h small{color:var(--mut);font-size:13px;text-transform:none}
+.sh-h>div{margin-right:auto}
+.x{border:0;background:var(--card);border-radius:12px;width:44px;height:44px;font-size:26px;cursor:pointer;flex:none;line-height:1}
+.fld{display:block;margin:0 0 14px}
+.fld>span{display:block;font-weight:600;font-size:15px;margin-bottom:5px}
+.fld small{display:block;color:var(--mut);font-size:13px;margin-top:4px}
+.fld input:not([type=radio]):not([type=range]):not([type=file]),.fld select,.fld textarea{width:100%;min-height:48px;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);font-size:16px}
+.fld textarea{min-height:96px;resize:vertical}
+.fld input[readonly]{background:var(--card);color:var(--mut)}
+.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0;inset:0}
+.seg span{display:flex;align-items:center;justify-content:center;min-height:46px;border:2px solid var(--line);border-radius:12px;font-weight:700;cursor:pointer}
+.seg input:checked+span{background:var(--pri);border-color:var(--pri);color:#fff}
+.seg input:focus-visible+span{outline:3px solid var(--cu)}
+.rng{display:flex;gap:12px;align-items:center}
+.rng input{flex:1;accent-color:var(--cu);height:32px}
+.rng output{font-weight:700;font-size:20px;width:3.4em;text-align:right}
+.fotos{display:flex;gap:8px;flex-wrap:wrap}
+.fotos figure{margin:0;position:relative;width:96px;height:96px}
+.fotos img{width:100%;height:100%;object-fit:cover;border-radius:12px;display:block}
+.fotos figure button{position:absolute;top:-6px;right:-6px;width:28px;height:28px;border-radius:50%;border:0;background:var(--bad);color:#fff;cursor:pointer;font-size:16px;line-height:1}
+.addf{width:96px;height:96px;border:2px dashed var(--line);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12.5px;color:var(--mut);cursor:pointer;position:relative;text-align:center}
+.addf input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.gpsr{display:flex;gap:8px;flex-wrap:wrap}.gpsr input{flex:1 1 200px}
+.fbtns{display:flex;gap:10px;position:sticky;bottom:-22px;background:var(--bg);padding:12px 0 4px}
+.fbtns .btn{flex:1;min-height:52px;font-size:17px}
+.dl{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:8px 14px;margin:0 0 14px;font-size:15px}
+.dl dt{color:var(--mut)}.dl dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:520px){.dl{grid-template-columns:minmax(0,1fr)}.dl dt{margin-top:6px;font-size:13px}}
+.qk{background:var(--card);border-radius:16px;padding:12px 14px;margin-bottom:14px}
+.qk h4{margin:0 0 8px;font-size:14px;color:var(--mut);font-weight:600}
+.qk .row{display:flex;gap:8px;flex-wrap:wrap}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.acts .btn{flex:1 1 140px}
+.meta{font-size:12.5px;color:var(--mut);margin-top:12px}
+.rel h4{margin:16px 0 6px;font-size:15px}
+.rel button{display:block;width:100%;text-align:left;border:0;background:var(--card);border-radius:12px;padding:9px 12px;margin:6px 0;cursor:pointer;font-size:14px}
+.spark{width:100%;height:84px;display:block}
+.menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.menu a,.menu button{display:flex;gap:10px;align-items:center;padding:14px;border-radius:14px;background:var(--card);border:0;color:var(--ink);text-decoration:none;font-weight:600;cursor:pointer;text-align:left;min-height:56px}
+.menu .i{color:var(--cu-ink)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(70px + env(safe-area-inset-top));z-index:60;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;box-shadow:var(--sh);max-width:min(92vw,520px);text-align:center;display:none}
+.toast.on{display:block}
+.welcome{position:fixed;inset:0;z-index:70;background:var(--pri);color:#fff;overflow:auto;display:none}
+.welcome.on{display:block}
+.welcome .in{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 20px) 20px 40px}
+.welcome h1{font-size:clamp(34px,9vw,52px);margin:14px 0 6px}
+.welcome p{opacity:.92;margin:0 0 14px}
+.welcome label{display:block;font-weight:600;margin:16px 0 6px}
+.welcome input{width:100%;min-height:52px;border-radius:14px;border:0;padding:0 14px;font-size:17px;color:#12201f;background:#fff}
+.welcome .btn{width:100%;min-height:56px;margin-top:10px;font-size:17px;border:0}
+.welcome .btn.ghost{background:rgba(255,255,255,.14);color:#fff}
+.welcome .cr{font-size:13px;opacity:.75;margin-top:22px;text-align:center}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+.tbl th{font-size:13px;color:var(--mut);font-weight:600}
+.tbl input{width:6.5em;min-height:40px;border:2px solid var(--line);border-radius:10px;padding:0 8px;background:var(--bg)}
+.prose{max-width:70ch}.prose h3{margin:18px 0 6px;font-size:18px}.prose p,.prose li{font-size:15.5px}
+.note{font-size:13px;color:var(--mut)}
+.sres button{display:block;width:100%;text-align:left;border:0;background:var(--card);border-radius:12px;padding:10px 12px;margin:6px 0;cursor:pointer}
+.sres small{color:var(--mut);display:block;font-size:12.5px}
+@media print{.top,.bnav,.fab,.side,.noprint{display:none!important}main{padding:0}.hero{color:#000;background:#fff;border:2px solid #000}.kpi{color:#000;border:1px solid #999}}
+</style>
+<div class="ov" id="ov" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="welcome" id="welcome"></div>
+
+<script>
+{
+'use strict';
+/* ============ utilidades ============ */
+const $=(s,r=document)=>r.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>iso(new Date());
+const parseD=s=>{if(!s||typeof s!=='string')return null;const p=s.split('-').map(Number);if(p.length<3||p.some(isNaN))return null;return new Date(p[0],p[1]-1,p[2])};
+const fmtD=s=>{const d=parseD(s);return d?d.toLocaleDateString('es-PE',{day:'2-digit',month:'short',year:'numeric'}):'—'};
+const addDays=(s,n)=>{const d=parseD(s)||new Date();d.setDate(d.getDate()+Number(n||0));return iso(d)};
+const daysBetween=(a,b)=>{const x=parseD(a),y=parseD(b);return x&&y?Math.round((y-x)/864e5):null};
+const norm=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const pct=n=>Math.round(Math.max(0,Math.min(100,Number(n)||0)));
+const FRAMED=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+const P={home:'M3 11l9-8 9 8M5 10v10h14V10',users:'M16 20v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 20v-2a4 4 0 0 0-3-3.9M16 2.1a4 4 0 0 1 0 7.8',chat:'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',alert:'M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',check:'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',layers:'M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5',drop:'M12 2.7l5.7 5.7a8 8 0 1 1-11.3 0z',shield:'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',chart:'M3 3v18h18M7 16v-5M12 16V8M17 16V7',gear:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z',book:'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5',plus:'M12 5v14M5 12h14',menu:'M3 6h18M3 12h18M3 18h18',pin:'M12 22s7-6.4 7-12a7 7 0 1 0-14 0c0 5.6 7 12 7 12zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',sync:'M21 12a9 9 0 0 1-15.5 6.3L3 16M3 12a9 9 0 0 1 15.5-6.3L21 8M21 3v5h-5M3 21v-5h5',clock:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2',flag:'M4 22V4s1-1 4-1 5 2 8 2 4-1 4-1v11s-1 1-4 1-5-2-8-2-4 1-4 1'};
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]||''}"/></svg>`;
+
+/* ============ catálogos y esquemas ============ */
+const O={
+ tipoG:['Comunidad campesina','Posesionario','Autoridad local','Entidad del Estado','Organización social / ONG','Proveedor local','Trabajador / contratista','Otro'],
+ postura:['Aliado','Favorable','Neutral','Preocupado','Opositor'],
+ tipoI:['Reunión','Asamblea comunal','Taller participativo','Visita de campo','Monitoreo participativo','Llamada / WhatsApp','Oficio / carta'],
+ canal:['Presencial','Teléfono','WhatsApp','Buzón','Oficio','Asamblea','Correo'],
+ catQ:['Agua','Polvo / aire','Ruido / vibraciones','Uso de tierras','Empleo local','Compromiso incumplido','Daño a propiedad o ganado','Tránsito / vías','Trato del personal','Otro'],
+ sev:['Baja','Media','Alta','Crítica'],
+ estQ:['Recibida','En evaluación','En atención','Resuelta','Cerrada','Rechazada'],
+ origen:['Acta de acuerdo','Plan de cierre','IGA / EIA','Convenio','Queja','Compromiso verbal'],
+ comp:['Tajo Pampacancha','Botadero de desmonte','Depósito de suelo orgánico','Accesos y vía de acarreo','Pozas y canales','Instalaciones auxiliares','Sistema eléctrico','Otros'],
+ crit:['Estabilidad física','Estabilidad geoquímica','Estabilidad hidrológica','Revegetación / ecosistema','Social'],
+ fase:['Cierre progresivo','Cierre final','Post-cierre'],
+ tipoP:['Agua superficial','Agua subterránea','Aire','Suelo','Ruido'],
+ frec:['Mensual','Trimestral','Semestral','Anual','Eventual'],
+ catR:['Estabilidad física','Estabilidad geoquímica','Estabilidad hidrológica','Revegetación / ecosistema','Social / conflictividad','Legal / permisos','Seguridad','Costo / plazo'],
+ estR:['Abierto','En tratamiento','Mitigado','Cerrado'],
+ sat:['Pendiente','Sí','No']
+};
+const GPS={k:'gps',l:'Ubicación GPS',t:'gps'},FOT={k:'fotos',l:'Fotos (evidencia)',t:'fotos'},RESP={k:'responsable',l:'Responsable',t:'text',def:()=>CFG.usuario};
+const SCH={
+ grupos:{n:'Grupos de interés',one:'Grupo de interés',ic:'users',f:[
+  {k:'nombre',l:'Nombre o razón social',t:'text',req:1,ph:'Ej.: Comunidad Campesina de Chilloroya'},
+  {k:'tipo',l:'Tipo',t:'select',o:O.tipoG,def:'Comunidad campesina'},
+  {k:'localidad',l:'Localidad / anexo / distrito',t:'text',ph:'Ej.: Chilloroya, Livitaca'},
+  {k:'representante',l:'Representante o contacto',t:'text'},
+  {k:'cargo',l:'Cargo',t:'text',ph:'Ej.: Presidente comunal'},
+  {k:'telefono',l:'Teléfono',t:'tel'},
+  {k:'influencia',l:'Influencia sobre el cierre (1 = baja · 5 = muy alta)',t:'scale',def:3},
+  {k:'interes',l:'Interés en el cierre (1 = bajo · 5 = muy alto)',t:'scale',def:3},
+  {k:'postura',l:'Postura frente al cierre',t:'select',o:O.postura,def:'Neutral'},
+  {k:'notas',l:'Notas',t:'area'},GPS,FOT]},
+ interacciones:{n:'Interacciones',one:'Interacción',ic:'chat',f:[
+  {k:'fecha',l:'Fecha',t:'date',req:1,def:today},
+  {k:'grupo',l:'Grupo de interés',t:'ref',ref:'grupos',req:1},
+  {k:'tipo',l:'Tipo de interacción',t:'select',o:O.tipoI,def:'Reunión'},
+  {k:'tema',l:'Tema tratado',t:'text',req:1,ph:'Ej.: Avance de revegetación en plataforma 2'},
+  {k:'participantes',l:'N.° de participantes',t:'num',min:0},
+  {k:'acuerdos',l:'Acuerdos y observaciones',t:'area',help:'Si salió un compromiso, regístralo también en Compromisos.'},
+  RESP,GPS,FOT]},
+ quejas:{n:'Quejas y reclamos',one:'Queja / reclamo',ic:'alert',f:[
+  {k:'codigo',l:'Código',t:'code',pre:'Q'},
+  {k:'fecha',l:'Fecha de recepción',t:'date',req:1,def:today},
+  {k:'grupo',l:'¿Quién reclama?',t:'ref',ref:'grupos',req:1},
+  {k:'canal',l:'Canal de recepción',t:'select',o:O.canal,def:'Presencial'},
+  {k:'categoria',l:'Categoría',t:'select',o:O.catQ,def:'Agua'},
+  {k:'descripcion',l:'Descripción del reclamo (con sus palabras)',t:'area',req:1},
+  {k:'severidad',l:'Severidad',t:'select',o:O.sev,def:'Media',help:'Define el plazo automático de respuesta (se cambia en Ajustes).'},
+  {k:'estado',l:'Estado',t:'select',o:O.estQ,def:'Recibida'},
+  RESP,
+  {k:'plazo',l:'Plazo de respuesta',t:'date',help:'Déjalo vacío y se calcula solo según la severidad.'},
+  {k:'respuesta',l:'Acción tomada / respuesta dada',t:'area'},
+  {k:'satisfecho',l:'¿El reclamante quedó conforme?',t:'select',o:O.sat,def:'Pendiente'},
+  GPS,FOT]},
+ compromisos:{n:'Compromisos',one:'Compromiso',ic:'check',f:[
+  {k:'codigo',l:'Código',t:'code',pre:'C'},
+  {k:'descripcion',l:'¿Qué se comprometió?',t:'area',req:1},
+  {k:'grupo',l:'¿Con quién?',t:'ref',ref:'grupos'},
+  {k:'origen',l:'Origen',t:'select',o:O.origen,def:'Acta de acuerdo'},
+  {k:'fechaLimite',l:'Fecha límite',t:'date',req:1},
+  RESP,
+  {k:'avance',l:'Avance (%)',t:'pct',def:0},
+  {k:'evidencia',l:'Evidencia de cumplimiento',t:'area',ph:'Ej.: Acta firmada N.° 12, fotos, informe'},
+  FOT]},
+ actividades:{n:'Plan de cierre',one:'Actividad de cierre',ic:'layers',f:[
+  {k:'codigo',l:'Código / ítem',t:'text',ph:'Ej.: 3F-07'},
+  {k:'actividad',l:'Actividad',t:'text',req:1},
+  {k:'componente',l:'Componente',t:'select',o:O.comp,def:'Tajo Pampacancha'},
+  {k:'criterio',l:'Criterio de cierre que atiende',t:'select',o:O.crit,def:'Estabilidad física'},
+  {k:'fase',l:'Etapa',t:'select',o:O.fase,def:'Cierre progresivo'},
+  {k:'inicio',l:'Inicio programado',t:'date'},
+  {k:'fin',l:'Fin programado',t:'date'},
+  {k:'prog',l:'Avance programado (%)',t:'num',min:0,max:100,help:'Déjalo vacío y se calcula solo con las fechas de inicio y fin.'},
+  {k:'real',l:'Avance real (%)',t:'pct',def:0},
+  {k:'peso',l:'Peso relativo',t:'num',min:0,def:1,help:'Ej.: presupuesto en miles o HH. Sirve para el avance ponderado. Si no sabes, deja 1.'},
+  RESP,
+  {k:'obs',l:'Observaciones / restricciones',t:'area'},FOT]},
+ puntos:{n:'Puntos de monitoreo',one:'Punto de monitoreo',ic:'pin',f:[
+  {k:'codigo',l:'Código de estación',t:'text',req:1,ph:'Ej.: AS-PAM-01'},
+  {k:'tipo',l:'Tipo',t:'select',o:O.tipoP,def:'Agua superficial'},
+  {k:'descripcion',l:'Descripción / ubicación',t:'text',ph:'Ej.: Quebrada aguas abajo del tajo'},
+  {k:'frecuencia',l:'Frecuencia',t:'select',o:O.frec,def:'Mensual'},
+  GPS]},
+ lecturas:{n:'Resultados de monitoreo',one:'Resultado de monitoreo',ic:'drop',f:[
+  {k:'punto',l:'Punto de monitoreo',t:'ref',ref:'puntos',req:1},
+  {k:'fecha',l:'Fecha de muestreo',t:'date',req:1,def:today},
+  {k:'parametro',l:'Parámetro',t:'param',req:1},
+  {k:'valor',l:'Valor medido',t:'num',req:1,help:'Usa punto para decimales. Ej.: 0.25'},
+  {k:'lab',l:'Laboratorio / N.° de informe',t:'text'},
+  {k:'obs',l:'Observaciones',t:'area'}]},
+ riesgos:{n:'Riesgos del cierre',one:'Riesgo',ic:'shield',f:[
+  {k:'codigo',l:'Código',t:'code',pre:'R'},
+  {k:'titulo',l:'Riesgo (qué podría pasar)',t:'text',req:1},
+  {k:'categoria',l:'Categoría',t:'select',o:O.catR,def:'Estabilidad física'},
+  {k:'prob',l:'Probabilidad (1 = rara · 5 = casi segura)',t:'scale',def:3},
+  {k:'imp',l:'Impacto (1 = menor · 5 = catastrófico)',t:'scale',def:3},
+  {k:'control',l:'Medida de control',t:'area'},
+  RESP,
+  {k:'estado',l:'Estado',t:'select',o:O.estR,def:'Abierto'}]}
+};
+const COLS=Object.keys(SCH);
+const LIM0={
+ 'Agua · pH':{u:'unid. pH',min:6.5,max:8.5,ref:'ECA Agua Cat. 3-D1 (DS 004-2017-MINAM)'},
+ 'Agua · Conductividad':{u:'µS/cm',max:2500,ref:'ECA Agua Cat. 3-D1'},
+ 'Agua · Oxígeno disuelto':{u:'mg/L',min:4,ref:'ECA Agua Cat. 3-D1'},
+ 'Agua · Sulfatos':{u:'mg/L',max:1000,ref:'ECA Agua Cat. 3-D1'},
+ 'Agua · Arsénico total':{u:'mg/L',max:0.1,ref:'ECA Agua Cat. 3-D1'},
+ 'Agua · Cadmio total':{u:'mg/L',max:0.01,ref:'ECA Agua Cat. 3-D1'},
+ 'Agua · Cobre total':{u:'mg/L',max:0.2,ref:'ECA Agua Cat. 3-D1'},
+ 'Agua · Hierro total':{u:'mg/L',max:5,ref:'ECA Agua Cat. 3-D1'},
+ 'Agua · Manganeso total':{u:'mg/L',max:0.2,ref:'ECA Agua Cat. 3-D1'},
+ 'Agua · Plomo total':{u:'mg/L',max:0.05,ref:'ECA Agua Cat. 3-D1'},
+ 'Agua · Zinc total':{u:'mg/L',max:2,ref:'ECA Agua Cat. 3-D1'},
+ 'Agua · Mercurio total':{u:'mg/L',max:0.001,ref:'ECA Agua Cat. 3-D1'},
+ 'Aire · PM10 (24 h)':{u:'µg/m³',max:100,ref:'ECA Aire (DS 003-2017-MINAM)'},
+ 'Aire · PM2.5 (24 h)':{u:'µg/m³',max:50,ref:'ECA Aire (DS 003-2017-MINAM)'},
+ 'Suelo · Arsénico':{u:'mg/kg PS',max:50,ref:'ECA Suelo agrícola (DS 011-2017-MINAM)'},
+ 'Suelo · Cadmio':{u:'mg/kg PS',max:1.4,ref:'ECA Suelo agrícola (DS 011-2017-MINAM)'},
+ 'Suelo · Plomo':{u:'mg/kg PS',max:70,ref:'ECA Suelo agrícola (DS 011-2017-MINAM)'},
+ 'Ruido · Diurno (zona residencial)':{u:'dB(A)',max:60,ref:'ECA Ruido (DS 085-2003-PCM)'},
+ 'Ruido · Nocturno (zona residencial)':{u:'dB(A)',max:50,ref:'ECA Ruido (DS 085-2003-PCM)'}
+};
+const TIPO2M={'Agua superficial':'Agua','Agua subterránea':'Agua','Aire':'Aire','Suelo':'Suelo','Ruido':'Ruido'};
+
+/* ============ estado ============ */
+const S={};COLS.forEach(c=>S[c]=[]);
+let CFG={usuario:'',sheetsUrl:'',lastSync:0,welcomed:false};          // solo este equipo
+let SH={proyecto:'Cierre de minas · Tajo Pampacancha',empresa:'Hudbay Perú · UM Constancia',sla:{Baja:30,Media:20,Alta:10,'Crítica':3},limites:null}; // compartido
+let CLOUD_TO=false;let MODE='local',DIRTY=new Map(),DL=null,CLOUD=null,CLOUD_OK={},SYNCING=false,INSTALL=null;
+const F={};
+const LIM=()=>{const o={};Object.keys(LIM0).forEach(k=>o[k]=Object.assign({},LIM0[k]));if(Array.isArray(SH.limites))SH.limites.forEach(x=>{if(x&&x.k)o[x.k]={u:x.u,min:x.min,max:x.max,ref:x.ref}});return o};
+const live=c=>S[c].filter(r=>!r._del);
+const get=(c,id)=>S[c].find(r=>r.id===id);
+const gName=id=>{const g=get('grupos',id);return g&&!g._del?g.nombre:'—'};
+const pName=id=>{const p=get('puntos',id);return p&&!p._del?p.codigo:'—'};
+const refName=(c,id)=>c==='grupos'?gName(id):c==='puntos'?pName(id):id;
+
+/* ============ almacenamiento local (IndexedDB con respaldo) ============ */
+let idb=null;
+function idbOpen(){return new Promise(res=>{try{const r=indexedDB.open('pacha',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null)}catch(e){res(null)}})}
+function lsGet(k){try{const v=localStorage.getItem('pacha:'+k);return v?JSON.parse(v):undefined}catch(e){return undefined}}
+function lsSet(k,v){try{localStorage.setItem('pacha:'+k,JSON.stringify(v))}catch(e){}}
+const MEM={};
+function kvGet(k){return new Promise(res=>{if(!idb)return res(lsGet(k)??MEM[k]);try{const q=idb.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(undefined)}catch(e){res(lsGet(k))}})}
+function kvSet(k,v){MEM[k]=v;return new Promise(res=>{if(!idb){lsSet(k,v);return res()}try{const t=idb.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>{lsSet(k,v);res()}}catch(e){lsSet(k,v);res()}})}
+const saveCFG=()=>kvSet('cfg',CFG);
+const saveDirty=()=>kvSet('dirty',[...DIRTY]);
+
+const Local={
+ async init(){idb=await idbOpen();for(const c of COLS){const v=await kvGet('col:'+c);S[c]=Array.isArray(v)?v:[]}
+  const c=await kvGet('cfg');if(c)CFG=Object.assign(CFG,c);
+  const s=await kvGet('shared');if(s)SH=Object.assign(SH,s);
+  const d=await kvGet('dirty');if(Array.isArray(d))DIRTY=new Map(d)},
+ async put(c,r){const i=S[c].findIndex(x=>x.id===r.id);if(i<0)S[c].push(r);else S[c][i]=r;await kvSet('col:'+c,S[c]);DIRTY.set(c+'|'+r.id,r._u);await saveDirty();scheduleSync()},
+ async del(c,r){const x={...r,_del:1,_u:Date.now(),_by:CFG.usuario||'—'};delete x.fotos;await this.put(c,x)},
+ async shared(){await kvSet('shared',SH)}
+};
+/* ============ nube del equipo (base de datos compartida) ============ */
+const Cloud={
+ db:null,
+ init(db){this.db=db;setTimeout(()=>{CLOUD_TO=true;if(!cloudLoaded()){toast('La base de datos del equipo tarda en responder; lo que ves puede no estar al día.');softRender()}},12000);
+  COLS.forEach(c=>{CLOUD_OK[c]=false;try{db.collection(c).onSnapshot(snap=>{S[c]=snap.docs.map(d=>{const x=Object.assign({},d.data());if(d.id)x.id=d.id;return x}).filter(x=>x.id);if(!snap.metadata||!snap.metadata.fromCache)CLOUD_OK[c]=true;softRender()},err=>{toast('Error al leer '+SCH[c].n+': '+(err&&err.message||err));CLOUD_OK[c]=true})}catch(e){CLOUD_OK[c]=true}});
+  try{db.doc('ajustes/general').onSnapshot(s=>{if(s.exists){const d=s.data();SH=Object.assign({},SH,d)}softRender()},()=>{})}catch(e){}},
+ async put(c,r){const i=S[c].findIndex(x=>x.id===r.id);if(i<0)S[c].push(r);else S[c][i]=r;try{await this.db.doc(c+'/'+r.id).set(JSON.parse(JSON.stringify(r)))}catch(e){toast('No se pudo guardar en la nube: '+(e&&e.message||e))}},
+ async del(c,r){S[c]=S[c].filter(x=>x.id!==r.id);try{await this.db.doc(c+'/'+r.id).delete()}catch(e){toast('No se pudo borrar: '+(e&&e.message||e))}},
+ async shared(){try{await this.db.doc('ajustes/general').set(JSON.parse(JSON.stringify({proyecto:SH.proyecto,empresa:SH.empresa,sla:SH.sla,limites:SH.limites||null})))}catch(e){toast('No se pudo guardar el ajuste')}}
+};
+const STORE=()=>MODE==='cloud'?Cloud:Local;
+const cloudLoaded=()=>COLS.every(c=>CLOUD_OK[c]);
+async function save(c,r){r._u=Date.now();r._by=CFG.usuario||'—';delete r._demo;await STORE().put(c,r)}
+async function removeRec(c,id){const r=get(c,id);if(r)await STORE().del(c,r)}
+
+/* ============ sincronización con Google Sheets (app instalada) ============ */
+let syncT=null;
+function scheduleSync(){if(MODE!=='local'||!CFG.sheetsUrl)return;clearTimeout(syncT);syncT=setTimeout(()=>syncSheets(true),2500);setSync()}
+async function syncSheets(quiet){
+ if(MODE!=='local'){if(!quiet)toast('En la versión en línea todo se guarda solo en la nube del equipo.');return}
+ if(!CFG.sheetsUrl){if(!quiet){toast('Primero pega la URL de Google Sheets en Ajustes');location.hash='#ajustes'}return}
+ if(!navigator.onLine){setSync();if(!quiet)toast('Sin internet. Se enviará cuando vuelva la señal.');return}
+ if(SYNCING)return;SYNCING=true;setSync();
+ const changes=[];DIRTY.forEach((u,k)=>{const[c,id]=k.split('|');const r=S[c]&&S[c].find(x=>x.id===id);if(r)changes.push({col:c,rec:r})});
+ const labels={};COLS.forEach(c=>labels[c]={n:SCH[c].n,f:SCH[c].f.filter(f=>f.t!=='fotos').map(f=>[f.k,f.l,f.ref||''])});
+ const refs={grupos:{},puntos:{}};S.grupos.forEach(g=>refs.grupos[g.id]=g.nombre);S.puntos.forEach(p=>refs.puntos[p.id]=p.codigo);
+ try{
+  const res=await fetch(CFG.sheetsUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({since:CFG.lastSync||0,changes,labels,refs}),redirect:'follow'});
+  const j=await res.json();if(!j.ok)throw new Error(j.error||'respuesta inválida');
+  const touched=new Set();
+  (j.items||[]).forEach(it=>{const c=it.col,r=it.rec;if(!S[c]||!r||!r.id)return;const i=S[c].findIndex(x=>x.id===r.id);if(i<0){S[c].push(r);touched.add(c)}else if((S[c][i]._u||0)<(r._u||0)){S[c][i]=r;touched.add(c)}});
+  changes.forEach(({col,rec})=>{const k=col+'|'+rec.id;if(DIRTY.get(k)===rec._u)DIRTY.delete(k)});
+  for(const c of touched)await kvSet('col:'+c,S[c]);
+  CFG.lastSync=j.now||Date.now();CFG.lastOk=Date.now();await saveCFG();await saveDirty();
+  if(!quiet)toast('Sincronizado con Google Sheets ✓');softRender();
+ }catch(e){if(!quiet)toast('No se pudo sincronizar: '+(e.message||e)+'. Revisa la URL y tu señal.')}
+ SYNCING=false;setSync();
+}
+function setSync(){
+ const b=$('#sync'),t=$('#syncT');if(!b)return;b.className='tbtn sync';
+ if(MODE==='connecting'){b.classList.add('wait');t.textContent='Conectando…';return}
+ if(MODE==='cloud'){t.textContent='En línea · equipo';return}
+ if(SYNCING){b.classList.add('wait');t.textContent='Enviando…';return}
+ if(!CFG.sheetsUrl){b.classList.add('pend');t.textContent='Solo este equipo';return}
+ const n=DIRTY.size;
+ if(!navigator.onLine){b.classList.add('off');t.textContent=n?'Sin señal · '+n:'Sin señal';return}
+ if(n){b.classList.add('pend');t.textContent=n+' por enviar';return}
+ t.textContent='Sincronizado';
+}
+
+/* ============ reglas y semáforos ============ */
+const isOpenQ=q=>!['Resuelta','Cerrada','Rechazada'].includes(q.estado);
+const plazoQ=q=>q.plazo||addDays(q.fecha||today(),(SH.sla||{})[q.severidad]??20);
+const rest=d=>daysBetween(today(),d);
+function qSt(q){if(!isOpenQ(q))return[q.estado,q.estado==='Rechazada'?'info':'ok'];const r=rest(plazoQ(q));if(r==null)return[q.estado,'info'];if(r<0)return['Vencida hace '+(-r)+' d','bad'];if(r<=3)return['Vence en '+r+' d','warn'];return[q.estado,'info']}
+function cSt(c){const a=Number(c.avance)||0;if(a>=100)return['Cumplido','ok'];const r=rest(c.fechaLimite);if(r!=null&&r<0)return['Vencido hace '+(-r)+' d','bad'];if(r!=null&&r<=7)return['Vence en '+r+' d','warn'];return[a>0?'En curso '+pct(a)+'%':'Pendiente','info']}
+function progA(a){if(a.prog!==''&&a.prog!=null&&!isNaN(Number(a.prog)))return pct(a.prog);const i=parseD(a.inicio),f=parseD(a.fin),t=parseD(today());if(!i||!f)return null;if(t<=i)return 0;if(t>=f)return 100;return Math.round((t-i)/(f-i)*100)}
+function aSt(a){const r=pct(a.real),p=progA(a);if(r>=100)return['Concluida','ok'];if(p==null)return['Sin fechas','info'];const g=r-p;if(g<=-15)return['Atrasada '+Math.round(-g)+' pp','bad'];if(g<-5)return['En riesgo','warn'];return[p===0&&r===0?'Por iniciar':'En plazo','ok']}
+function lSt(l){const L=LIM()[l.parametro];if(!L)return['Sin límite','info'];if(l.valor===''||l.valor==null||isNaN(Number(l.valor)))return['Sin dato','info'];const v=Number(l.valor);if(L.min!=null&&L.min!==''&&v<Number(L.min))return['Bajo el mínimo','bad'];if(L.max!=null&&L.max!==''&&v>Number(L.max))return['Excede '+(L.max?Math.round((v/L.max-1)*100)+'%':''),'bad'];return['Cumple','ok']}
+function rLv(r){const n=(Number(r.prob)||1)*(Number(r.imp)||1);return n>=17?['Crítico',n,'bad']:n>=10?['Alto',n,'warn2']:n>=5?['Medio',n,'warn']:['Bajo',n,'ok']}
+const HEATC=n=>n>=17?'#e5736a':n>=10?'#f0a35e':n>=5?'#f2d27a':'#9fd4ae';
+function avance(list){let w=0,r=0,p=0,wp=0;list.forEach(a=>{const ww=Number(a.peso)||1;w+=ww;r+=ww*pct(a.real);const pp=progA(a);if(pp!=null){p+=ww*pp;wp+=ww}});return{real:w?r/w:0,prog:wp?p/wp:0,n:list.length}}
+function lastByParam(pid){const m={};live('lecturas').filter(l=>l.punto===pid).forEach(l=>{if(!m[l.parametro]||m[l.parametro].fecha<l.fecha)m[l.parametro]=l});return m}
+function pSt(p){const m=lastByParam(p.id);const v=Object.values(m);if(!v.length)return['Sin datos','info'];const ex=v.filter(l=>lSt(l)[1]==='bad').length;return ex?[ex+' parámetro'+(ex>1?'s':'')+' excede'+(ex>1?'n':''),'bad']:['Todo cumple','ok']}
+function nextCode(c,pre){const y=new Date().getFullYear();const px=c==='quejas'?pre+'-'+y+'-':pre+'-';let mx=0;S[c].forEach(r=>{const m=String(r.codigo||'').startsWith(px)?parseInt(String(r.codigo).slice(px.length),10):0;if(m>mx)mx=m});return px+String(mx+1).padStart(3,'0')}
+
+/* ============ cómo se muestra cada tarjeta ============ */
+const DISP={
+ grupos:r=>({t:r.nombre,s:[r.tipo,r.localidad].filter(Boolean).join(' · ')+' · Inf. '+(r.influencia||'–')+' / Int. '+(r.interes||'–'),b:[r.postura||'—',{Aliado:'ok',Favorable:'ok',Neutral:'info',Preocupado:'warn',Opositor:'bad'}[r.postura]||'info']}),
+ interacciones:r=>({t:r.tema,s:fmtD(r.fecha)+' · '+gName(r.grupo)+' · '+(r.tipo||''),b:[r.tipo||'—','info']}),
+ quejas:r=>({t:(r.codigo?r.codigo+' · ':'')+(r.categoria||'Queja'),s:gName(r.grupo)+' · '+fmtD(r.fecha)+' · '+(r.severidad||'')+' · '+String(r.descripcion||'').slice(0,90),b:qSt(r)}),
+ compromisos:r=>({t:(r.codigo?r.codigo+' · ':'')+String(r.descripcion||'').slice(0,80),s:(r.grupo?gName(r.grupo)+' · ':'')+'Límite '+fmtD(r.fechaLimite)+(r.responsable?' · '+r.responsable:''),b:cSt(r),bar:pct(r.avance)}),
+ actividades:r=>{const p=progA(r);return{t:(r.codigo?r.codigo+' · ':'')+r.actividad,s:(r.componente||'')+' · Real '+pct(r.real)+'%'+(p!=null?' / Prog. '+p+'%':''),b:aSt(r),bar:pct(r.real),bar2:p}},
+ puntos:r=>({t:r.codigo,s:(r.tipo||'')+' · '+(r.descripcion||''),b:pSt(r)}),
+ lecturas:r=>{const L=LIM()[r.parametro]||{};return{t:r.parametro+': '+r.valor+' '+(L.u||''),s:pName(r.punto)+' · '+fmtD(r.fecha)+(L.max!=null?' · Límite '+(L.min!=null?L.min+'–':'≤ ')+L.max:L.min!=null?' · Mínimo '+L.min:''),b:lSt(r)}},
+ riesgos:r=>{const l=rLv(r);return{t:(r.codigo?r.codigo+' · ':'')+r.titulo,s:(r.categoria||'')+' · P'+(r.prob||'–')+' × I'+(r.imp||'–')+' = '+l[1]+' · '+(r.estado||''),b:[l[0],l[2]]}}
+};
+const searchText=(c,r)=>{const d=DISP[c](r);return d.t+' '+d.s+' '+SCH[c].f.map(f=>f.t==='ref'?refName(f.ref,r[f.k]):r[f.k]).filter(v=>typeof v==='string'||typeof v==='number').join(' ')};
+function card(c,r){const d=DISP[c](r);return `<button class="card" type="button" data-open="${c}" data-id="${esc(r.id)}"><div class="ct"><b>${esc(d.t)}</b>${d.b?`<span class="b ${d.b[1]}">${esc(d.b[0])}</span>`:''}</div>${d.s?`<div class="cs">${esc(d.s)}</div>`:''}${d.bar!=null?`<div class="mbar"><i style="width:${d.bar}%"></i>${d.bar2!=null?`<em style="left:calc(${d.bar2}% - 1px)"></em>`:''}</div>`:''}</button>`}
+
+/* ============ navegación ============ */
+const NAV=[['inicio','Inicio','home'],['grupos','Grupos de interés','users'],['interacciones','Interacciones','chat'],['quejas','Quejas y reclamos','alert'],['compromisos','Compromisos','check'],['cierre','Plan de cierre','layers'],['monitoreo','Monitoreo','drop'],['riesgos','Riesgos','shield'],['reportes','Reportes','chart'],['guia','Guía técnica','book'],['ajustes','Ajustes','gear']];
+const BNAV=[['inicio','Inicio','home'],['grupos','Grupos','users'],['quejas','Quejas','alert'],['cierre','Cierre','layers']];
+const view=()=>{const h=(location.hash||'').slice(1);return NAV.some(n=>n[0]===h)?h:'inicio'};
+function navs(){const v=view();
+ $('#side').innerHTML=NAV.map(n=>`<a href="#${n[0]}" class="${n[0]===v?'on':''}">${ic(n[2])}${n[1]}</a>`).join('')+'<div class="credit">PACHA v1.0<br>Creado por <b>Piero Huanqui</b></div>';
+ $('#bnav').innerHTML=BNAV.map(n=>`<a href="#${n[0]}" class="${n[0]===v?'on':''}">${ic(n[2])}${n[1]}</a>`).join('')+`<button type="button" id="bMore" class="${BNAV.some(n=>n[0]===v)?'':'on'}">${ic('menu')}Más</button>`}
+
+/* ============ vistas ============ */
+function demoBanner(){return S.grupos.some(r=>r._demo&&!r._del)||S.quejas.some(r=>r._demo)?`<div class="demo noprint"><span>Estás viendo <b>datos de ejemplo</b> (ficticios). Cuando quieras empezar en serio, bórralos.</span><button class="btn sm" type="button" data-act="delDemo">Borrar ejemplos</button></div>`:''}
+function bars(rows,max){return rows.map(r=>`<div class="rowbar"><span title="${esc(r.l)}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.l)}</span><span class="tr"><i style="width:${max?Math.min(100,r.v/max*100):0}%;background:${r.c||'var(--cu)'}"></i>${r.m!=null?`<em style="left:calc(${Math.min(100,r.m)}% - 1px)"></em>`:''}</span><b>${esc(r.t??r.v)}</b></div>`).join('')}
+
+function vInicio(){
+ const Q=live('quejas'),C=live('compromisos'),A=live('actividades'),L=live('lecturas');
+ const av=avance(A),qa=Q.filter(isOpenQ),qv=qa.filter(q=>(rest(plazoQ(q))??1)<0),ca=C.filter(c=>pct(c.avance)<100),cv=ca.filter(c=>(rest(c.fechaLimite)??1)<0);
+ const lim90=addDays(today(),-90),ex=L.filter(l=>l.fecha>=lim90&&lSt(l)[1]==='bad');
+ const spi=av.prog?av.real/av.prog:null;
+ const head=A.length?`El cierre va ${Math.round(av.real)} % real frente a ${Math.round(av.prog)} % programado`:'Bienvenido a PACHA';
+ const att=[];
+ qv.forEach(q=>att.push({s:3,c:'quejas',id:q.id,t:'Queja '+(q.codigo||'')+' vencida',d:gName(q.grupo)+' · '+(q.categoria||'')+' · '+qSt(q)[0],k:'bad',i:'alert'}));
+ cv.forEach(c=>att.push({s:3,c:'compromisos',id:c.id,t:'Compromiso '+(c.codigo||'')+' vencido',d:String(c.descripcion||'').slice(0,80),k:'bad',i:'check'}));
+ ex.slice(-6).forEach(l=>att.push({s:2,c:'lecturas',id:l.id,t:l.parametro+' excede en '+pName(l.punto),d:fmtD(l.fecha)+' · '+l.valor+' '+((LIM()[l.parametro]||{}).u||''),k:'bad',i:'drop'}));
+ A.filter(a=>aSt(a)[1]==='bad').forEach(a=>att.push({s:2,c:'actividades',id:a.id,t:'Actividad atrasada: '+(a.codigo||'')+' '+a.actividad,d:aSt(a)[0]+' · Real '+pct(a.real)+'% / Prog. '+progA(a)+'%',k:'warn',i:'layers'}));
+ qa.filter(q=>{const r=rest(plazoQ(q));return r!=null&&r>=0&&r<=3}).forEach(q=>att.push({s:1,c:'quejas',id:q.id,t:'Queja '+(q.codigo||'')+' por vencer',d:qSt(q)[0]+' · '+gName(q.grupo),k:'warn',i:'clock'}));
+ ca.filter(c=>{const r=rest(c.fechaLimite);return r!=null&&r>=0&&r<=7}).forEach(c=>att.push({s:1,c:'compromisos',id:c.id,t:'Compromiso '+(c.codigo||'')+' por vencer',d:cSt(c)[0],k:'warn',i:'clock'}));
+ att.sort((a,b)=>b.s-a.s);
+ const byComp={};A.forEach(a=>(byComp[a.componente||'Otros']=byComp[a.componente||'Otros']||[]).push(a));
+ const compRows=Object.entries(byComp).map(([k,v])=>{const x=avance(v);return{l:k,v:x.real,m:x.prog,t:Math.round(x.real)+'%'}});
+ const byCat={};Q.forEach(q=>byCat[q.categoria||'Otro']=(byCat[q.categoria||'Otro']||0)+1);
+ const catRows=Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>({l:k,v,c:'var(--pri-ink)'}));
+ const maxCat=Math.max(1,...catRows.map(r=>r.v));
+ return `${demoBanner()}
+ <section class="hero">
+  <div><small>${esc(SH.empresa)} · ${esc(fmtD(today()))}${CFG.usuario?' · '+esc(CFG.usuario):''}</small><h1>${esc(head)}</h1><p>${esc(SH.proyecto)}${spi!=null?' · Índice de desempeño (SPI) '+spi.toFixed(2):''}</p></div>
+  <div class="kpis">
+   <button class="kpi" type="button" data-go="cierre"><span class="n">${Math.round(av.real)}%</span><span class="l">Avance real ponderado</span><span class="s">Programado ${Math.round(av.prog)}% · ${A.length} actividades</span><span class="pb"><i style="width:${pct(av.prog)}%;background:rgba(255,255,255,.35)"></i><i style="width:${pct(av.real)}%;background:#ef9a63"></i></span></button>
+   <button class="kpi ${qv.length?'al':''}" type="button" data-go="quejas"><span class="n">${qa.length}</span><span class="l">Quejas abiertas</span><span class="s">${qv.length} vencidas · ${Q.length} en total</span></button>
+   <button class="kpi ${cv.length?'al':''}" type="button" data-go="compromisos"><span class="n">${cv.length}</span><span class="l">Compromisos vencidos</span><span class="s">de ${ca.length} pendientes</span></button>
+   <button class="kpi ${ex.length?'al':''}" type="button" data-go="monitoreo"><span class="n">${ex.length}</span><span class="l">Excedencias ECA</span><span class="s">últimos 90 días · ${L.length} resultados</span></button>
+  </div>
+ </section>
+ <section class="sec"><h2>Requiere atención <small>${att.length?att.length+' pendientes':'nada urgente'}</small></h2>
+  <div class="att">${att.length?att.slice(0,8).map(a=>`<button type="button" data-open="${a.c}" data-id="${esc(a.id)}"><span class="ico" style="background:var(--${a.k}b);color:var(--${a.k})">${ic(a.i)}</span><span><span class="t">${esc(a.t)}</span><br><span class="s">${esc(a.d)}</span></span></button>`).join(''):'<div class="empty"><b>Todo en orden</b>No hay quejas ni compromisos vencidos, ni excedencias recientes.</div>'}</div>
+ </section>
+ <section class="sec g2">
+  <div class="box"><h3>Avance por componente</h3>${compRows.length?bars(compRows,100):'<p class="note">Aún no hay actividades de cierre.</p>'}<div class="leg"><span style="--c:var(--cu)">Real</span><span style="--c:var(--ink)">Programado (marca)</span></div></div>
+  <div class="box"><h3>Quejas por categoría</h3>${catRows.length?bars(catRows,maxCat):'<p class="note">Aún no hay quejas registradas.</p>'}</div>
+ </section>
+ <section class="sec"><h2>Embudo de quejas</h2><div class="funnel">${O.estQ.map(e=>`<div><b>${Q.filter(q=>q.estado===e).length}</b><span>${e}</span></div>`).join('')}</div></section>
+ <section class="sec noprint"><h2>Registrar rápido</h2><div class="qa">
+  <button type="button" data-new="quejas">${ic('alert')}Nueva queja</button>
+  <button type="button" data-new="interacciones">${ic('chat')}Nueva interacción</button>
+  <button type="button" data-new="compromisos">${ic('check')}Nuevo compromiso</button>
+  <button type="button" data-new="lecturas">${ic('drop')}Resultado de monitoreo</button>
+ </div></section>`}
+
+function listBlock(c,opt){opt=opt||{};const f=F[c]||(F[c]={q:'',ch:'Todos'});
+ return `<input class="srch" type="search" data-srch="${c}" value="${esc(f.q)}" placeholder="Buscar en ${esc(SCH[c].n.toLowerCase())}…" aria-label="Buscar">
+ ${opt.chips?`<div class="chips scroll">${['Todos',...opt.chips].map(x=>`<button type="button" class="chip ${x===f.ch?'on':''}" data-chip="${c}" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}
+ <div class="list" id="list-${c}">${listRows(c)}</div>`}
+const CHIPS={
+ grupos:{chips:O.tipoG.slice(0,6),fn:(r,x)=>r.tipo===x},
+ interacciones:{chips:O.tipoI,fn:(r,x)=>r.tipo===x},
+ quejas:{chips:['Abiertas','Vencidas','Por vencer','Cerradas','Alta o crítica'],fn:(r,x)=>{const s=qSt(r);return x==='Abiertas'?isOpenQ(r):x==='Vencidas'?isOpenQ(r)&&s[1]==='bad':x==='Por vencer'?isOpenQ(r)&&s[1]==='warn':x==='Cerradas'?!isOpenQ(r):['Alta','Crítica'].includes(r.severidad)}},
+ compromisos:{chips:['Pendientes','Vencidos','Por vencer','Cumplidos'],fn:(r,x)=>{const s=cSt(r);return x==='Pendientes'?pct(r.avance)<100:x==='Vencidos'?s[0].startsWith('Vencido'):x==='Por vencer'?s[1]==='warn':pct(r.avance)>=100}},
+ actividades:{chips:['Atrasadas','En riesgo','En plazo','Concluidas',...O.fase],fn:(r,x)=>{const s=aSt(r);return x==='Atrasadas'?s[1]==='bad':x==='En riesgo'?s[1]==='warn':x==='En plazo'?s[1]==='ok'&&pct(r.real)<100:x==='Concluidas'?pct(r.real)>=100:r.fase===x}},
+ puntos:{chips:O.tipoP,fn:(r,x)=>r.tipo===x},
+ lecturas:{chips:['Excede','Cumple','Agua','Aire','Suelo','Ruido'],fn:(r,x)=>x==='Excede'?lSt(r)[1]==='bad':x==='Cumple'?lSt(r)[1]==='ok':String(r.parametro||'').startsWith(x)},
+ riesgos:{chips:['Crítico','Alto','Medio','Bajo','Abiertos'],fn:(r,x)=>x==='Abiertos'?!['Cerrado','Mitigado'].includes(r.estado):rLv(r)[0]===x}
+};
+const SORT={
+ interacciones:(a,b)=>String(b.fecha).localeCompare(String(a.fecha)),
+ quejas:(a,b)=>(isOpenQ(b)-isOpenQ(a))||String(plazoQ(a)).localeCompare(String(plazoQ(b))),
+ compromisos:(a,b)=>((pct(a.avance)>=100)-(pct(b.avance)>=100))||String(a.fechaLimite).localeCompare(String(b.fechaLimite)),
+ actividades:(a,b)=>String(a.codigo||'').localeCompare(String(b.codigo||''),'es',{numeric:true}),
+ lecturas:(a,b)=>String(b.fecha).localeCompare(String(a.fecha)),
+ riesgos:(a,b)=>rLv(b)[1]-rLv(a)[1],
+ grupos:(a,b)=>((Number(b.influencia)||0)*(Number(b.interes)||0))-((Number(a.influencia)||0)*(Number(a.interes)||0)),
+ puntos:(a,b)=>String(a.codigo).localeCompare(String(b.codigo))
+};
+let HEATSEL=null;
+function listRows(c){const f=F[c]||(F[c]={q:'',ch:'Todos'});let rows=live(c);
+ if(f.q){const q=norm(f.q);rows=rows.filter(r=>norm(searchText(c,r)).includes(q))}
+ if(f.ch&&f.ch!=='Todos'&&CHIPS[c])rows=rows.filter(r=>CHIPS[c].fn(r,f.ch));
+ if(c==='riesgos'&&HEATSEL)rows=rows.filter(r=>Number(r.prob)===HEATSEL[0]&&Number(r.imp)===HEATSEL[1]);
+ rows.sort(SORT[c]||((a,b)=>(b._u||0)-(a._u||0)));
+ if(!rows.length)return `<div class="empty"><b>${live(c).length?'Nada coincide con el filtro':'Todavía no hay '+esc(SCH[c].n.toLowerCase())}</b>${live(c).length?'Prueba con otra palabra o toca “Todos”.':'Toca el botón naranja <b>+</b> para registrar el primero.'}</div>`;
+ return rows.map(r=>card(c,r)).join('')}
+function vh(t,p,c){return `<div class="vh"><h1>${esc(t)}</h1>${c?`<button class="btn cu" type="button" data-new="${c}">${ic('plus')}Nuevo</button>`:''}<p>${p}</p></div>`}
+
+function vGrupos(){const G=live('grupos');const q={q1:[],q2:[],q3:[],q4:[]};
+ G.forEach(g=>{const hi=(Number(g.influencia)||0)>=3,ht=(Number(g.interes)||0)>=3;q[hi&&ht?'q1':hi?'q2':ht?'q3':'q4'].push(g)});
+ const qb=(k,t,s)=>`<div class="${k}"><h4>${t}<small>${s}</small></h4>${q[k].map(g=>`<button type="button" class="tag" data-open="grupos" data-id="${esc(g.id)}">${esc(g.nombre)}</button>`).join('')||'<span class="note">—</span>'}</div>`;
+ const pc={};G.forEach(g=>pc[g.postura||'Neutral']=(pc[g.postura||'Neutral']||0)+1);
+ const pcol={Aliado:'var(--ok)',Favorable:'#6fbf8f',Neutral:'var(--info)',Preocupado:'var(--warn)',Opositor:'var(--bad)'};
+ return vh('Grupos de interés','Quiénes son, cuánto influyen y qué piensan del cierre. Toca un nombre para ver su historial completo.','grupos')+
+ `<section class="g2" style="margin-bottom:14px"><div class="box"><h3>Matriz influencia – interés</h3><div class="quad">${qb('q2','Mantener satisfecho','Alta influencia · bajo interés')}${qb('q1','Gestionar de cerca','Alta influencia · alto interés')}${qb('q4','Monitorear','Baja influencia · bajo interés')}${qb('q3','Mantener informado','Baja influencia · alto interés')}</div><div class="axis"><span>← menos interés</span><span>más interés →</span></div></div>
+ <div class="box"><h3>Postura frente al cierre</h3>${G.length?bars(O.postura.map(p=>({l:p,v:pc[p]||0,c:pcol[p]})),Math.max(1,...Object.values(pc))):'<p class="note">Sin registros.</p>'}<p class="note">Meta social del cierre: que nadie con alta influencia quede como “Opositor” sin un plan de diálogo.</p></div></section>`+listBlock('grupos',CHIPS.grupos)}
+function vInter(){return vh('Interacciones','Reuniones, asambleas, talleres y visitas: lo que se habló y lo que se acordó.','interacciones')+listBlock('interacciones',CHIPS.interacciones)}
+function vQuejas(){return vh('Quejas y reclamos','Mecanismo de atención de quejas: recibir → evaluar → atender → responder → cerrar con conformidad. El plazo se calcula solo según la severidad.','quejas')+listBlock('quejas',CHIPS.quejas)}
+function vComp(){return vh('Compromisos','Todo lo prometido a comunidades, autoridades y posesionarios, con fecha límite y evidencia.','compromisos')+listBlock('compromisos',CHIPS.compromisos)}
+function vCierre(){const A=live('actividades');const av=avance(A);
+ let g='';const ds=A.flatMap(a=>[parseD(a.inicio),parseD(a.fin)]).filter(Boolean);
+ if(ds.length){const mn=Math.min(...ds),mx=Math.max(...ds),span=Math.max(1,mx-mn),t=parseD(today()),tp=(t-mn)/span*100;
+  g=`<div class="gantt"><h3 style="font-size:16px;margin:0 0 8px">Cronograma (barra = plazo · naranja = avance real · línea roja = hoy)</h3>${A.filter(a=>a.inicio&&a.fin).sort(SORT.actividades).map(a=>{const l=(parseD(a.inicio)-mn)/span*100,w=Math.max(1.5,(parseD(a.fin)-parseD(a.inicio))/span*100);return `<div class="gr" data-open="actividades" data-id="${esc(a.id)}" role="button" tabindex="0"><span class="lb" title="${esc(a.actividad)}">${esc((a.codigo?a.codigo+' ':'')+a.actividad)}</span><span class="gt"><i style="left:${l}%;width:${w}%"><u style="width:${pct(a.real)}%"></u></i>${tp>=0&&tp<=100?`<span class="tod" style="left:${tp}%"></span>`:''}</span></div>`}).join('')}<div class="axis"><span>${fmtD(iso(new Date(mn)))}</span><span>${fmtD(iso(new Date(mx)))}</span></div></div>`}
+ const byC={};A.forEach(a=>(byC[a.criterio||'Otro']=byC[a.criterio||'Otro']||[]).push(a));
+ return vh('Plan de cierre','Actividades del cierre por componente y criterio (estabilidad física, geoquímica, hidrológica, revegetación y social), programado vs real.','actividades')+
+ `<section class="g2" style="margin-bottom:14px"><div class="box"><h3>Avance ponderado: ${Math.round(av.real)}% real · ${Math.round(av.prog)}% programado</h3>${bars(Object.entries(byC).map(([k,v])=>{const x=avance(v);return{l:k,v:x.real,m:x.prog,t:Math.round(x.real)+'%'}}),100)||'<p class="note">Sin actividades.</p>'}<div class="leg"><span style="--c:var(--cu)">Real</span><span style="--c:var(--ink)">Programado</span></div></div>
+ <div class="box"><h3>Cómo leer el semáforo</h3><p class="note" style="font-size:14px;margin:0">El programado se calcula con las fechas (línea recta entre inicio y fin). <b style="color:var(--ok)">En plazo</b>: real ≥ programado − 5 pp. <b style="color:var(--warn)">En riesgo</b>: atraso de 5 a 15 pp. <b style="color:var(--bad)">Atrasada</b>: atraso de 15 pp o más. SPI = real ÷ programado (1.00 = al día).</p></div></section>`+g+'<div style="height:14px"></div>'+listBlock('actividades',CHIPS.actividades)}
+let MTAB='puntos';
+function vMonit(){return vh('Monitoreo ambiental','Puntos de monitoreo y resultados comparados automáticamente con los ECA cargados en Ajustes.',MTAB==='puntos'?'puntos':'lecturas')+
+ `<div class="chips"><button type="button" class="chip ${MTAB==='puntos'?'on':''}" data-mtab="puntos">Puntos (${live('puntos').length})</button><button type="button" class="chip ${MTAB==='lecturas'?'on':''}" data-mtab="lecturas">Resultados (${live('lecturas').length})</button><button type="button" class="btn sm" data-new="lecturas" style="margin-left:auto">${ic('plus')}Resultado</button></div>`+listBlock(MTAB,CHIPS[MTAB])}
+function vRiesgos(){const R=live('riesgos').filter(r=>r.estado!=='Cerrado');let h='<div class="heat" role="grid" aria-label="Matriz de riesgos"><div class="ax">P\\I</div>'+[1,2,3,4,5].map(i=>`<div class="ax">${i}</div>`).join('');
+ for(let p=5;p>=1;p--){h+=`<div class="ax">${p}</div>`;for(let i=1;i<=5;i++){const n=R.filter(r=>Number(r.prob)===p&&Number(r.imp)===i).length;h+=`<button type="button" class="${HEATSEL&&HEATSEL[0]===p&&HEATSEL[1]===i?'sel':''}" data-heat="${p},${i}" style="background:${HEATC(p*i)}" aria-label="Probabilidad ${p} impacto ${i}: ${n}">${n||''}</button>`}}
+ h+='</div>';
+ return vh('Riesgos del cierre','Matriz 5×5 de probabilidad (P) e impacto (I). Toca una celda para filtrar; tócala otra vez para quitar el filtro.','riesgos')+`<section class="g2" style="margin-bottom:14px"><div class="box"><h3>Mapa de calor (riesgos no cerrados)</h3>${h}<div class="axis"><span>Impacto →</span><span>Probabilidad ↑</span></div></div><div class="box"><h3>Niveles</h3>${bars(['Crítico','Alto','Medio','Bajo'].map(x=>({l:x,v:R.filter(r=>rLv(r)[0]===x).length,c:HEATC({Crítico:20,Alto:12,Medio:6,Bajo:2}[x])})),Math.max(1,R.length))}<p class="note">Crítico ≥ 17 · Alto 10–16 · Medio 5–9 · Bajo 1–4 (P × I).</p></div></section>`+listBlock('riesgos',CHIPS.riesgos)}
+function resumen(){const Q=live('quejas'),C=live('compromisos'),A=live('actividades'),L=live('lecturas'),R=live('riesgos'),I=live('interacciones');const av=avance(A);const qa=Q.filter(isOpenQ);const res=Q.filter(q=>!isOpenQ(q));const conf=res.filter(q=>q.satisfecho==='Sí').length;
+ const tiempos=res.map(q=>q.hist&&q.hist.length?Math.round(((q.hist.find(h=>['Resuelta','Cerrada'].includes(h.e))||{}).t-(parseD(q.fecha)||0))/864e5):null).filter(x=>x!=null&&x>=0);
+ const ex=L.filter(l=>l.fecha>=addDays(today(),-90)&&lSt(l)[1]==='bad');
+ return [`REPORTE PACHA · ${SH.proyecto}`,`${SH.empresa} · ${fmtD(today())}${CFG.usuario?' · Elaborado por: '+CFG.usuario:''}`,'',
+ `1) PLAN DE CIERRE: avance real ponderado ${Math.round(av.real)}% vs ${Math.round(av.prog)}% programado (SPI ${av.prog?(av.real/av.prog).toFixed(2):'—'}). ${A.filter(a=>aSt(a)[1]==='bad').length} actividades atrasadas, ${A.filter(a=>pct(a.real)>=100).length} concluidas de ${A.length}.`,
+ `2) QUEJAS: ${Q.length} registradas, ${qa.length} abiertas (${qa.filter(q=>qSt(q)[1]==='bad').length} vencidas). ${res.length} resueltas/cerradas, ${conf} con conformidad del reclamante${tiempos.length?'; tiempo medio de atención '+Math.round(tiempos.reduce((a,b)=>a+b,0)/tiempos.length)+' días':''}.`,
+ `3) COMPROMISOS: ${C.length} en total, ${C.filter(c=>pct(c.avance)>=100).length} cumplidos, ${C.filter(c=>cSt(c)[0].startsWith('Vencido')).length} vencidos.`,
+ `4) MONITOREO: ${L.length} resultados; ${ex.length} excedencias de ECA en los últimos 90 días${ex.length?' ('+[...new Set(ex.map(l=>l.parametro+' en '+pName(l.punto)))].join('; ')+')':''}.`,
+ `5) RIESGOS: ${R.filter(r=>rLv(r)[0]==='Crítico'&&r.estado!=='Cerrado').length} críticos y ${R.filter(r=>rLv(r)[0]==='Alto'&&r.estado!=='Cerrado').length} altos no cerrados.`,
+ `6) RELACIONAMIENTO: ${live('grupos').length} grupos de interés, ${I.length} interacciones registradas (${I.filter(i=>i.fecha>=addDays(today(),-30)).length} en los últimos 30 días).`,
+ '','Generado con PACHA · Creado por Piero Huanqui'].join('\n')}
+function vReportes(){const txt=resumen();return vh('Reportes','Resumen ejecutivo listo para copiar en un correo o WhatsApp, y exportación de cada tabla a Excel (CSV).')+
+ `<div class="box" style="margin-bottom:14px"><pre id="rep" style="white-space:pre-wrap;font:15px/1.55 inherit;margin:0">${esc(txt)}</pre><div class="acts noprint"><button class="btn pri" type="button" data-act="copyRep">Copiar resumen</button>${FRAMED?'':'<button class="btn" type="button" data-act="print">Imprimir / guardar PDF</button>'}</div></div>
+ <section class="sec noprint"><h2>Exportar tablas (se abren en Excel)</h2><div class="menu">${COLS.map(c=>`<button type="button" data-csv="${c}">${ic(SCH[c].ic)}${esc(SCH[c].n)} <small style="margin-left:auto;color:var(--mut)">${live(c).length}</small></button>`).join('')}</div>
+ <h2 style="margin-top:20px">Copia de seguridad</h2><div class="acts"><button class="btn" type="button" data-act="backup">Descargar respaldo (.json)</button><label class="btn" style="position:relative">Restaurar respaldo<input type="file" accept=".json,application/json" data-act="restore" style="position:absolute;inset:0;opacity:0"></label></div><p class="note">El respaldo guarda todo (incluidas fotos). Al restaurar se combinan los datos: gana la versión más reciente de cada registro.</p></section>`}
+function vGuia(){return vh('Guía técnica','Criterio técnico que usa PACHA. Es referencial: confirma siempre con el instrumento de gestión ambiental aprobado y la norma vigente.')+
+ `<div class="prose">
+ <h3>1. Marco del cierre de minas en el Perú</h3><p>La Ley N.° 28090 regula el cierre de minas y su reglamento (DS N.° 033-2005-EM y modificatorias) define tres etapas, que en PACHA son el campo “Etapa”: <b>cierre progresivo</b> (durante la operación), <b>cierre final</b> (al terminar) y <b>post-cierre</b> (mantenimiento y monitoreo después del cierre). El plan debe asegurar la estabilidad física, geoquímica e hidrológica, la rehabilitación del ecosistema y el manejo social, y está respaldado por una garantía financiera.</p>
+ <h3>2. Criterios de cierre (campo “Criterio”)</h3><ul><li><b>Estabilidad física</b>: taludes del tajo y botaderos sin deslizamientos (factores de seguridad estático y pseudoestático del estudio aprobado), bermas y cercos de seguridad.</li><li><b>Estabilidad geoquímica</b>: control del drenaje ácido y lixiviación de metales: coberturas, encapsulamiento de material potencialmente generador de acidez.</li><li><b>Estabilidad hidrológica</b>: canales de coronación y derivación, pozas, control de erosión para lluvias extremas.</li><li><b>Revegetación / ecosistema</b>: reposición de suelo orgánico y especies nativas altoandinas; se mide cobertura vegetal.</li><li><b>Social</b>: información, participación y atención de compromisos con comunidades y posesionarios.</li></ul>
+ <h3>3. Mecanismo de quejas</h3><p>Sigue buenas prácticas internacionales (accesible, predecible, transparente y sin represalias). Flujo en PACHA: <b>Recibida → En evaluación → En atención → Resuelta → Cerrada</b> (o Rechazada con justificación). Cada cambio de estado queda guardado con fecha y usuario. Plazos por severidad (editables en Ajustes): Crítica ${SH.sla['Crítica']} d, Alta ${SH.sla.Alta} d, Media ${SH.sla.Media} d, Baja ${SH.sla.Baja} d. Una queja solo se “cierra” cuando se registró la respuesta y si el reclamante quedó conforme.</p>
+ <h3>4. Monitoreo y ECA</h3><p>Cada resultado se compara solo con el valor cargado en Ajustes. Vienen precargados valores de referencia de ECA Agua Cat. 3-D1 (DS 004-2017-MINAM), ECA Aire (DS 003-2017-MINAM), ECA Suelo agrícola (DS 011-2017-MINAM) y ECA Ruido (DS 085-2003-PCM). <b>Verifica que sean la categoría y los valores aplicables a tu cuerpo receptor</b> y cámbialos si tu IGA indica otros.</p>
+ <h3>5. Avance del plan de cierre</h3><p>Programado lineal según fechas, real reportado en campo, ponderado por “peso” (presupuesto u HH). SPI = real ÷ programado. Una actividad con atraso ≥ 15 pp aparece en “Requiere atención”.</p>
+ <h3>6. Matriz de grupos de interés</h3><p>Influencia y interés de 1 a 5. Con 3 o más se considera “alto”. Cuadrantes: gestionar de cerca, mantener satisfecho, mantener informado y monitorear.</p>
+ <p class="note">PACHA v1.0 · Creado por <b>Piero Huanqui</b>. Los datos de ejemplo de la app son ficticios.</p></div>`}
+function vAjustes(){const L=LIM();return vh('Ajustes','Tu nombre, la conexión con el equipo, plazos y límites ambientales.')+
+ `<div class="box" style="margin-bottom:14px"><h3>Tu nombre (queda en cada registro que guardes)</h3><div class="gpsr"><input class="srch" id="aUser" value="${esc(CFG.usuario)}" placeholder="Ej.: Piero Huanqui"><button class="btn pri" type="button" data-act="saveUser">Guardar</button></div></div>
+ <div class="box" style="margin-bottom:14px"><h3>Conexión</h3>${MODE==='cloud'?`<p><b style="color:var(--ok)">● Conectado a la base de datos del equipo.</b> Todo lo que guardas lo ven al instante tus compañeros que abren este mismo enlace. No necesitas configurar nada más.</p>`:MODE==='connecting'?'<p>Conectando con la base de datos del equipo…</p>':`<p>Esta es la <b>app instalada</b>: guarda todo en este celular y funciona sin señal. Para compartir con tu equipo, conéctala a una hoja de Google Sheets (pasos en el manual, sección “Conectar con Google Sheets”).</p>
+ <label class="fld"><span>URL del conector de Google Sheets</span><input id="aUrl" value="${esc(CFG.sheetsUrl)}" placeholder="https://script.google.com/macros/s/…/exec" inputmode="url"><small>Termina en /exec. Es como una llave: no la publiques.</small></label>
+ <div class="acts"><button class="btn pri" type="button" data-act="saveUrl">Guardar y sincronizar</button><button class="btn" type="button" data-act="syncNow">${ic('sync')}Sincronizar ahora</button></div>
+ <p class="note">${CFG.lastOk?'Última sincronización: '+new Date(CFG.lastOk).toLocaleString('es-PE'):'Aún no se ha sincronizado.'} · Pendientes: ${DIRTY.size}</p>`}</div>
+ ${INSTALL?`<div class="box" style="margin-bottom:14px"><h3>Instalar en este equipo</h3><button class="btn cu" type="button" data-act="install">Instalar PACHA</button></div>`:''}
+ <div class="box" style="margin-bottom:14px"><h3>Proyecto</h3><label class="fld"><span>Nombre del proyecto</span><input id="aProy" value="${esc(SH.proyecto)}"></label><label class="fld"><span>Empresa / unidad</span><input id="aEmp" value="${esc(SH.empresa)}"></label>
+ <h3 style="margin-top:6px">Plazos de respuesta a quejas (días)</h3><div class="seg" style="grid-template-columns:repeat(4,minmax(0,1fr))">${O.sev.map(s=>`<label class="fld" style="margin:0"><span style="font-size:13px">${s}</span><input type="number" min="1" id="sla_${s}" value="${esc(SH.sla[s])}"></label>`).join('')}</div>
+ <div class="acts"><button class="btn pri" type="button" data-act="saveProj">Guardar proyecto y plazos</button></div></div>
+ <div class="box" style="margin-bottom:14px"><h3>Límites ambientales (ECA de referencia)</h3><p class="note">Deja vacío lo que no aplique. Cambia los valores si tu instrumento ambiental indica otra categoría.</p><div class="scroll"><table class="tbl"><thead><tr><th>Parámetro</th><th>Unidad</th><th>Mínimo</th><th>Máximo</th></tr></thead><tbody>${Object.entries(L).map(([k,v],i)=>`<tr><td>${esc(k)}<br><small class="note">${esc(v.ref||'')}</small></td><td>${esc(v.u||'')}</td><td><input type="number" step="any" data-lim="${i}" data-m="min" value="${v.min??''}" aria-label="Mínimo ${esc(k)}"></td><td><input type="number" step="any" data-lim="${i}" data-m="max" value="${v.max??''}" aria-label="Máximo ${esc(k)}"></td></tr>`).join('')}</tbody></table></div>
+ <div class="acts"><button class="btn pri" type="button" data-act="saveLim">Guardar límites</button><button class="btn" type="button" data-act="resetLim">Volver a los valores de fábrica</button></div></div>
+ <div class="box"><h3>Datos</h3><div class="acts"><button class="btn" type="button" data-act="loadDemo">Cargar datos de ejemplo</button><button class="btn dan" type="button" data-act="delDemo">Borrar datos de ejemplo</button>${MODE==='local'?'<button class="btn dan" type="button" data-act="wipe">Borrar TODO de este equipo</button>':''}</div><p class="note">PACHA v1.0 · Creado por Piero Huanqui · Modo: ${MODE==='cloud'?'en línea (equipo)':MODE==='connecting'?'conectando':'app instalada (este equipo)'}</p></div>`}
+
+const VIEWS={inicio:vInicio,grupos:vGrupos,interacciones:vInter,quejas:vQuejas,compromisos:vComp,cierre:vCierre,monitoreo:vMonit,riesgos:vRiesgos,reportes:vReportes,guia:vGuia,ajustes:vAjustes};
+const V2C={grupos:'grupos',interacciones:'interacciones',quejas:'quejas',compromisos:'compromisos',cierre:'actividades',riesgos:'riesgos'};
+function render(){navs();const m=$('#main');m.innerHTML=VIEWS[view()]();setSync();welcome()}
+function softRender(){const a=document.activeElement;const m=$('#main');if(a&&m.contains(a)&&(a.matches('input,textarea,select'))){const c=a.dataset&&a.dataset.srch;if(c&&$('#list-'+c))$('#list-'+c).innerHTML=listRows(c);setSync();return}render();if($('#ov').classList.contains('on')&&CURDET&&!FORM)openDetail(CURDET[0],CURDET[1],true)}
+
+/* ============ hojas (detalle y formulario) ============ */
+let FORM=null,CURDET=null;
+function openSheet(h){$('#sheet').innerHTML=h;$('#ov').classList.add('on');document.body.style.overflow='hidden';setTimeout(()=>{const f=$('#sheet input:not([readonly]),#sheet select,#sheet textarea');if(f&&FORM&&!('ontouchstart' in window))f.focus()},50)}
+function closeSheet(){$('#ov').classList.remove('on');document.body.style.overflow='';FORM=null;CURDET=null}
+function showVal(f,v,r){if(v==null||v==='')return '';if(f.t==='ref')return esc(refName(f.ref,v));if(f.t==='date')return esc(fmtD(v));if(f.t==='pct')return esc(pct(v)+' %');if(f.t==='scale')return esc(v+' de 5');if(f.t==='num'&&r&&f.k==='valor'){const L=LIM()[r.parametro]||{};return esc(v+' '+(L.u||''))}return esc(v)}
+function mapsLink(g){const m=String(g||'').match(/(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)/);return m?`https://www.google.com/maps?q=${m[1]},${m[2]}`:null}
+function spark(pts,L){if(pts.length<1)return '';const W=600,H=84,pad=8;const vals=pts.map(p=>Number(p.valor));const lims=[L.min,L.max].filter(x=>x!=null&&x!=='').map(Number);const lo=Math.min(...vals,...lims),hi=Math.max(...vals,...lims);const rg=hi-lo||1;const x=i=>pts.length===1?W/2:pad+i*(W-2*pad)/(pts.length-1);const y=v=>H-pad-(v-lo)/rg*(H-2*pad);
+ return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Tendencia">${lims.map(l=>`<line x1="0" x2="${W}" y1="${y(l)}" y2="${y(l)}" stroke="var(--bad)" stroke-dasharray="6 5" stroke-width="2" vector-effect="non-scaling-stroke"/>`).join('')}<polyline fill="none" stroke="var(--pri-ink)" stroke-width="2.5" vector-effect="non-scaling-stroke" points="${pts.map((p,i)=>x(i)+','+y(Number(p.valor))).join(' ')}"/>${pts.map((p,i)=>`<circle cx="${x(i)}" cy="${y(Number(p.valor))}" r="5" fill="${lSt(p)[1]==='bad'?'var(--bad)':'var(--ok)'}"/>`).join('')}</svg>`}
+function rel(title,c,rows){return rows.length?`<div class="rel"><h4>${esc(title)} (${rows.length})</h4>${rows.slice(0,15).map(r=>{const d=DISP[c](r);return `<button type="button" data-open="${c}" data-id="${esc(r.id)}"><b>${esc(d.t)}</b>${d.b?` · <span style="color:var(--${d.b[1]==='warn2'?'warn':d.b[1]})">${esc(d.b[0])}</span>`:''}<br><small class="note">${esc(d.s)}</small></button>`}).join('')}</div>`:''}
+function quick(c,r){
+ if(c==='quejas'){const i=O.estQ.indexOf(r.estado);const nx=O.estQ.filter(e=>e!==r.estado);return `<div class="qk"><h4>Cambiar estado (ahora: ${esc(r.estado||'—')} · plazo ${esc(fmtD(plazoQ(r)))})</h4><div class="row">${nx.map(e=>`<button class="btn sm ${O.estQ.indexOf(e)===i+1?'pri':''}" type="button" data-qst="${esc(e)}">${esc(e)}</button>`).join('')}</div></div>`}
+ if(c==='compromisos'||c==='actividades'){const k=c==='compromisos'?'avance':'real';return `<div class="qk"><h4>Actualizar avance ${c==='actividades'&&progA(r)!=null?'(programado hoy: '+progA(r)+' %)':''}</h4><div class="rng"><input type="range" min="0" max="100" step="5" value="${pct(r[k])}" id="qRng" aria-label="Avance"><output id="qOut">${pct(r[k])}%</output></div><div class="row" style="margin-top:6px"><button class="btn pri sm" type="button" data-qav="${k}">Guardar avance</button></div></div>`}
+ if(c==='puntos')return `<div class="qk"><h4>Monitoreo</h4><div class="row"><button class="btn cu sm" type="button" data-newp="lecturas" data-pk="punto">${ic('plus')}Registrar resultado aquí</button></div></div>`;
+ if(c==='grupos')return `<div class="qk"><h4>Registrar para este grupo</h4><div class="row"><button class="btn sm" type="button" data-newp="interacciones" data-pk="grupo">+ Interacción</button><button class="btn sm" type="button" data-newp="quejas" data-pk="grupo">+ Queja</button><button class="btn sm" type="button" data-newp="compromisos" data-pk="grupo">+ Compromiso</button></div></div>`;
+ return ''}
+function openDetail(c,id,keep){const r=get(c,id);if(!r||r._del){if(!keep)toast('Ese registro ya no existe');return}FORM=null;CURDET=[c,id];const sc=SCH[c],d=DISP[c](r);
+ let h=`<div class="sh-h"><div><small>${esc(sc.one)}</small><h2>${esc(d.t)}</h2>${d.b?`<span class="b ${d.b[1]}" style="display:inline-block;margin-top:6px">${esc(d.b[0])}</span>`:''}</div><button class="x" type="button" data-close aria-label="Cerrar">×</button></div>`;
+ h+=quick(c,r);
+ h+='<dl class="dl">'+sc.f.filter(f=>!['fotos','gps'].includes(f.t)).map(f=>{const v=showVal(f,r[f.k],r);return v?`<dt>${esc(f.l)}</dt><dd>${v}</dd>`:''}).join('');
+ if(c==='quejas'&&!r.plazo)h+=`<dt>Plazo calculado</dt><dd>${esc(fmtD(plazoQ(r)))}</dd>`;
+ if(c==='lecturas'){const L=LIM()[r.parametro];if(L)h+=`<dt>Límite aplicado</dt><dd>${esc((L.min!=null&&L.min!==''?'mín. '+L.min+' ':'')+(L.max!=null&&L.max!==''?'máx. '+L.max+' ':'')+(L.u||'')+' · '+(L.ref||''))}</dd>`}
+ if(c==='riesgos'){const l=rLv(r);h+=`<dt>Nivel</dt><dd>${esc(l[0]+' ('+l[1]+')')}</dd>`}
+ if(r.gps){const u=mapsLink(r.gps);h+=`<dt>Ubicación GPS</dt><dd>${esc(r.gps)}${u?` · <a href="${u}" target="_blank" rel="noopener">Ver en Google Maps</a>`:''}</dd>`}
+ h+='</dl>';
+ if(r.fotos&&r.fotos.length)h+=`<div class="fotos" style="margin-bottom:12px">${r.fotos.filter(x=>String(x).startsWith('data:image/')).map(x=>`<figure><img src="${esc(x)}" alt="Foto de evidencia"></figure>`).join('')}</div>`;
+ if(c==='quejas'&&r.hist&&r.hist.length)h+=`<div class="rel"><h4>Historial de estados</h4>${r.hist.map(x=>`<div class="note" style="font-size:14px">${esc(new Date(x.t).toLocaleString('es-PE'))} · <b>${esc(x.e)}</b> · ${esc(x.u||'—')}</div>`).join('')}</div>`;
+ if(c==='grupos'){h+=rel('Quejas','quejas',live('quejas').filter(x=>x.grupo===id).sort(SORT.quejas))+rel('Compromisos','compromisos',live('compromisos').filter(x=>x.grupo===id).sort(SORT.compromisos))+rel('Interacciones','interacciones',live('interacciones').filter(x=>x.grupo===id).sort(SORT.interacciones))}
+ if(c==='puntos'){const m={};live('lecturas').filter(l=>l.punto===id).sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha))).forEach(l=>(m[l.parametro]=m[l.parametro]||[]).push(l));
+  h+=Object.keys(m).length?'<div class="rel"><h4>Tendencia por parámetro (línea roja = límite)</h4>'+Object.entries(m).map(([k,v])=>{const L=LIM()[k]||{};const last=v[v.length-1];return `<div style="margin:10px 0"><b style="font-size:14px">${esc(k)}</b> <span class="b ${lSt(last)[1]}">${esc(last.valor+' '+(L.u||'')+' · '+lSt(last)[0])}</span>${spark(v.slice(-12),L)}</div>`}).join('')+'</div>':'<p class="note">Aún no hay resultados en este punto.</p>'}
+ h+=`<div class="acts"><button class="btn pri" type="button" data-edit="${c}" data-id="${esc(id)}">Editar</button><button class="btn dan" type="button" data-del="${c}" data-id="${esc(id)}">Eliminar</button></div>`;
+ h+=`<div class="meta">${r._cby?'Creado por '+esc(r._cby)+(r._c?' el '+esc(new Date(r._c).toLocaleString('es-PE')):'')+' · ':''}${r._u?'Última edición: '+esc(r._by||'—')+', '+esc(new Date(r._u).toLocaleString('es-PE')):''}${r._demo?' · Dato de ejemplo':''}</div>`;
+ openSheet(h)}
+
+function fieldHTML(f,v){const id='f_'+f.k,val=v[f.k]??'';const lab=(inner,block)=>block?`<div class="fld"><span>${esc(f.l)}${f.req?' *':''}</span>${inner}${f.help?`<small>${esc(f.help)}</small>`:''}</div>`:`<label class="fld" for="${id}"><span>${esc(f.l)}${f.req?' *':''}</span>${inner}${f.help?`<small>${esc(f.help)}</small>`:''}</label>`;
+ switch(f.t){
+  case 'text':case 'tel':return lab(`<input id="${id}" name="${f.k}" type="${f.t}" value="${esc(val)}" placeholder="${esc(f.ph||'')}" ${f.req?'required':''} autocomplete="off">`);
+  case 'code':return lab(`<input id="${id}" name="${f.k}" value="${esc(val)}" readonly placeholder="Se asigna solo al guardar">`);
+  case 'area':return lab(`<textarea id="${id}" name="${f.k}" placeholder="${esc(f.ph||'')}" ${f.req?'required':''}>${esc(val)}</textarea>`);
+  case 'date':return lab(`<input id="${id}" name="${f.k}" type="date" value="${esc(val)}" ${f.req?'required':''}>`);
+  case 'num':return lab(`<input id="${id}" name="${f.k}" type="number" inputmode="decimal" step="any" ${f.min!=null?'min="'+f.min+'"':''} ${f.max!=null?'max="'+f.max+'"':''} value="${esc(val)}" ${f.req?'required':''}>`);
+  case 'select':{const o=f.o.includes(val)||val===''?f.o:[val,...f.o];return lab(`<select id="${id}" name="${f.k}">${o.map(x=>`<option ${x===val?'selected':''}>${esc(x)}</option>`).join('')}</select>`)}
+  case 'ref':{const rs=live(f.ref).slice().sort((a,b)=>String(refName(f.ref,a.id)).localeCompare(String(refName(f.ref,b.id)),'es'));return lab(`<select id="${id}" name="${f.k}" ${f.req?'required':''}><option value="">— Elige de la lista —</option>${rs.map(x=>`<option value="${esc(x.id)}" ${x.id===val?'selected':''}>${esc(refName(f.ref,x.id))}</option>`).join('')}</select>${rs.length?'':`<small style="color:var(--bad)">Primero registra al menos un ${f.ref==='grupos'?'grupo de interés':'punto de monitoreo'}.</small>`}`)}
+  case 'param':{const L=LIM();const gs={};Object.keys(L).forEach(k=>{const m=k.split(' · ')[0];(gs[m]=gs[m]||[]).push(k)});return lab(`<select id="${id}" name="${f.k}" required><option value="">— Elige el parámetro —</option>${Object.entries(gs).map(([m,ks])=>`<optgroup label="${esc(m)}">${ks.map(k=>`<option value="${esc(k)}" ${k===val?'selected':''}>${esc(k.split(' · ')[1]+' ('+(L[k].u||'')+')')}</option>`).join('')}</optgroup>`).join('')}</select>`)}
+  case 'scale':return lab(`<div class="seg" role="radiogroup">${[1,2,3,4,5].map(n=>`<label><input type="radio" name="${f.k}" value="${n}" ${Number(val)===n?'checked':''}><span>${n}</span></label>`).join('')}</div>`,1);
+  case 'pct':return lab(`<div class="rng"><input type="range" id="${id}" name="${f.k}" min="0" max="100" step="5" value="${pct(val)}" data-out="o_${f.k}"><output id="o_${f.k}">${pct(val)}%</output></div>`,1);
+  case 'gps':return lab(`<div class="gpsr"><input id="${id}" name="gps" value="${esc(val)}" placeholder="lat, lon  (ej.: -14.4512, -71.7801)"><button class="btn" type="button" data-act="gps">${ic('pin')}Tomar mi ubicación</button></div>`,1);
+  case 'fotos':return lab(`<div class="fotos" id="fotosBox"></div>`,1);
+ }return ''}
+function drawFotos(){const b=$('#fotosBox');if(!b||!FORM)return;b.innerHTML=FORM.fotos.map((x,i)=>`<figure><img src="${esc(x)}" alt="Foto ${i+1}"><button type="button" data-rmf="${i}" aria-label="Quitar foto">×</button></figure>`).join('')+(FORM.fotos.length<4?`<label class="addf">${ic('plus')}Agregar foto<br>(máx. 4)<input type="file" accept="image/*" data-act="addFoto" multiple></label>`:'')}
+function openForm(c,id,pre){const sc=SCH[c],r=id?get(c,id):null;const v=r?Object.assign({},r):{};
+ if(!r){sc.f.forEach(f=>{if(f.def!=null)v[f.k]=typeof f.def==='function'?f.def():f.def});Object.assign(v,pre||{})}
+ if(c==='lecturas'&&!r&&v.punto&&!v.parametro){const p=get('puntos',v.punto),m=p&&TIPO2M[p.tipo];if(m)v.parametro=Object.keys(LIM()).find(k=>k.startsWith(m+' · '))||''}
+ FORM={c,id:id||null,fotos:(v.fotos||[]).slice()};CURDET=null;
+ openSheet(`<div class="sh-h"><div><small>${r?'Editar':'Nuevo registro'}</small><h2>${esc(sc.one)}</h2></div><button class="x" type="button" data-close aria-label="Cerrar">×</button></div><form id="frm" novalidate>${sc.f.map(f=>fieldHTML(f,v)).join('')}<p class="note">Los campos con * son obligatorios.</p><div class="fbtns"><button class="btn" type="button" data-close>Cancelar</button><button class="btn pri" type="submit">Guardar</button></div></form>`);
+ drawFotos()}
+async function submitForm(e){e.preventDefault();if(!FORM)return;const fm=$('#frm'),fd=new FormData(fm),{c,id}=FORM,sc=SCH[c];
+ const old=id?get(c,id):null;const r=old?JSON.parse(JSON.stringify(old)):{id:uid(),_c:Date.now(),_cby:CFG.usuario||'—'};
+ for(const f of sc.f){if(f.t==='fotos'){r.fotos=FORM.fotos.slice();continue}if(f.t==='code')continue;let x=fd.get(f.t==='gps'?'gps':f.k);x=x==null?'':String(x).trim();if(['num','pct','scale'].includes(f.t)&&x!==''){x=Number(x.replace(',','.'));if(isNaN(x))x=''}r[f.k]=x}
+ for(const f of sc.f)if(f.req&&f.t!=='code'&&(r[f.k]===''||r[f.k]==null)){toast('Falta llenar: '+f.l);const el=fm.querySelector('[name="'+f.k+'"]');if(el)el.focus();return}
+ if(c==='actividades'&&r.inicio&&r.fin&&r.fin<r.inicio){toast('La fecha de fin no puede ser antes del inicio');return}
+ const code=sc.f.find(f=>f.t==='code');if(code&&!r[code.k])r[code.k]=nextCode(c,code.pre);
+ if(c==='quejas'&&(!old||old.estado!==r.estado))r.hist=(r.hist||[]).concat([{t:Date.now(),e:r.estado,u:CFG.usuario||'—'}]);
+ const btn=fm.querySelector('[type=submit]');btn.disabled=true;btn.textContent='Guardando…';
+ await save(c,r);closeSheet();toast('Guardado ✓');render()}
+
+/* ============ fotos y GPS ============ */
+function compress(file){return new Promise((res,rej)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{let w=img.naturalWidth,h=img.naturalHeight,max=1000,q=.72,out='';const stamp='PACHA · '+new Date().toLocaleString('es-PE')+(CFG.usuario?' · '+CFG.usuario:'');
+ for(let k=0;k<9;k++){const s=Math.min(1,max/Math.max(w,h)),cv=document.createElement('canvas');cv.width=Math.round(w*s);cv.height=Math.round(h*s);const x=cv.getContext('2d');x.drawImage(img,0,0,cv.width,cv.height);const fs=Math.max(11,Math.round(cv.width/38));x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,cv.height-fs*1.8,cv.width,fs*1.8);x.fillStyle='#fff';x.font=fs+'px sans-serif';x.fillText(stamp,fs*.6,cv.height-fs*.6);out=cv.toDataURL('image/jpeg',q);if(out.length<45000)break;if(q>.42)q-=.1;else max=Math.round(max*.8)}
+ URL.revokeObjectURL(url);res(out)};img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('No se pudo leer la imagen'))};img.src=url})}
+function getGPS(btn){const inp=$('#f_gps');if(!navigator.geolocation){toast('Este equipo no tiene GPS disponible. Escribe las coordenadas.');return}btn.disabled=true;btn.lastChild.textContent='Buscando señal…';
+ try{navigator.geolocation.getCurrentPosition(p=>{inp.value=p.coords.latitude.toFixed(6)+', '+p.coords.longitude.toFixed(6)+' (±'+Math.round(p.coords.accuracy)+' m)';btn.disabled=false;btn.lastChild.textContent='Ubicación tomada ✓'},()=>{btn.disabled=false;btn.lastChild.textContent='Tomar mi ubicación';toast(FRAMED?'Aquí el GPS está bloqueado. Usa la app instalada o escribe las coordenadas.':'No se pudo obtener el GPS: activa la Ubicación del celular y da permiso.')},{enableHighAccuracy:true,timeout:20000,maximumAge:0})}catch(e){btn.disabled=false;toast('GPS no disponible aquí')}}
+
+/* ============ exportar / respaldo ============ */
+function toCSV(c){const fs=SCH[c].f.filter(f=>f.t!=='fotos');const head=['ID',...fs.map(f=>f.l),'Semáforo','Actualizado por','Actualizado'];const rows=live(c).map(r=>[r.id,...fs.map(f=>f.t==='ref'?refName(f.ref,r[f.k]):r[f.k]??''),(DISP[c](r).b||[''])[0],r._by||'',r._u?new Date(r._u).toLocaleString('es-PE'):'']);
+ return '﻿'+[head,...rows].map(a=>a.map(x=>{x=String(x??'');return /[",;\n\r]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x}).join(',')).join('\r\n')}
+async function download(name,text,type){if(DL){try{await DL.save({filename:name,data:text});toast('Archivo listo ✓')}catch(e){toast('Descarga cancelada')}return}
+ if(FRAMED){copy(text,'No se puede descargar aquí: copié el contenido al portapapeles');return}
+ try{const b=new Blob([text],{type}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('Descargado: '+name)}catch(e){copy(text,'Copiado al portapapeles')}}
+function copy(t,msg){try{navigator.clipboard.writeText(t).then(()=>toast(msg||'Copiado ✓'),()=>toast('No se pudo copiar'))}catch(e){toast('No se pudo copiar')}}
+async function restore(file){try{const j=JSON.parse(await file.text());if(!j||j.app!=='PACHA'||!j.data)throw new Error('No es un respaldo de PACHA');let n=0;
+ for(const c of COLS){for(const r of(j.data[c]||[])){if(!r||!r.id)continue;const cur=get(c,r.id);if(!cur||(cur._u||0)<(r._u||0)){await STORE().put(c,r);n++}}}
+ if(j.shared){SH=Object.assign(SH,j.shared);await STORE().shared()}toast('Respaldo restaurado: '+n+' registros');render()}catch(e){toast('No se pudo restaurar: '+e.message)}}
+
+/* ============ datos de ejemplo ============ */
+function sample(){const t=today(),d=n=>addDays(t,n),I=()=>uid(),D={};COLS.forEach(c=>D[c]=[]);const now=Date.now();const mk=(c,o)=>{o.id=o.id||I();o._demo=1;o._u=now;o._c=now;o._by='Ejemplo';o._cby='Ejemplo';D[c].push(o);return o.id};
+ const g1=mk('grupos',{nombre:'Comunidad Campesina de Chilloroya',tipo:'Comunidad campesina',localidad:'Chilloroya, Livitaca',representante:'Junta directiva comunal',cargo:'Presidente comunal',influencia:5,interes:5,postura:'Preocupado',notas:'Principal comunidad del área de influencia directa del tajo.',gps:'-14.4560, -71.7720'});
+ const g2=mk('grupos',{nombre:'Posesionarios de Pampacancha',tipo:'Posesionario',localidad:'Sector Pampacancha',representante:'Delegado de posesionarios',influencia:4,interes:5,postura:'Neutral',notas:'Alquilan equipos y terrenos; interés en la rehabilitación de pastos.'});
+ const g3=mk('grupos',{nombre:'Comunidad Campesina de Uchucarcco',tipo:'Comunidad campesina',localidad:'Uchucarcco, Chamaca',representante:'Junta directiva comunal',influencia:4,interes:3,postura:'Favorable'});
+ const g4=mk('grupos',{nombre:'Municipalidad Distrital de Livitaca',tipo:'Autoridad local',localidad:'Livitaca',cargo:'Alcaldía',influencia:4,interes:3,postura:'Neutral'});
+ const g5=mk('grupos',{nombre:'Autoridad Local del Agua (ALA)',tipo:'Entidad del Estado',influencia:4,interes:4,postura:'Neutral'});
+ const g6=mk('grupos',{nombre:'OEFA – Fiscalización ambiental',tipo:'Entidad del Estado',influencia:5,interes:3,postura:'Neutral'});
+ const g7=mk('grupos',{nombre:'Comité de monitoreo ambiental participativo',tipo:'Organización social / ONG',localidad:'Chilloroya',influencia:2,interes:5,postura:'Aliado'});
+ const g8=mk('grupos',{nombre:'Empresa comunal de servicios',tipo:'Proveedor local',localidad:'Chilloroya',influencia:2,interes:4,postura:'Favorable'});
+ mk('interacciones',{fecha:d(-40),grupo:g1,tipo:'Asamblea comunal',tema:'Presentación del cronograma de cierre 3.ª fase',participantes:86,acuerdos:'Se acordó visita guiada al tajo y monitoreo participativo mensual.',responsable:'Relaciones comunitarias'});
+ mk('interacciones',{fecha:d(-26),grupo:g7,tipo:'Monitoreo participativo',tema:'Muestreo de agua en quebrada aguas abajo',participantes:9,acuerdos:'Compartir resultados de laboratorio en 15 días.',responsable:'Medio ambiente'});
+ mk('interacciones',{fecha:d(-18),grupo:g2,tipo:'Reunión',tema:'Rehabilitación de pastos en plataformas',participantes:14,acuerdos:'Usar semilla nativa; posesionarios proponen mano de obra local.',responsable:'Cierre de minas'});
+ mk('interacciones',{fecha:d(-9),grupo:g4,tipo:'Oficio / carta',tema:'Informe de avance del cierre',acuerdos:'Se remitió informe trimestral.',responsable:'Relaciones comunitarias'});
+ mk('interacciones',{fecha:d(-3),grupo:g1,tipo:'Visita de campo',tema:'Visita guiada a taludes estabilizados',participantes:22,acuerdos:'Comunidad pide letreros de seguridad en berma perimetral.',responsable:'Cierre de minas'});
+ const H=(e,n)=>({t:Date.now()-n*864e5,e,u:'Ejemplo'});
+ mk('quejas',{codigo:'Q-'+new Date().getFullYear()+'-001',fecha:d(-35),grupo:g1,canal:'Asamblea',categoria:'Agua',descripcion:'Indican agua turbia en la quebrada después de lluvias.',severidad:'Alta',estado:'Resuelta',responsable:'Medio ambiente',respuesta:'Se limpió poza de sedimentación y se compartieron resultados de monitoreo.',satisfecho:'Sí',hist:[H('Recibida',35),H('En atención',30),H('Resuelta',24)]});
+ mk('quejas',{codigo:'Q-'+new Date().getFullYear()+'-002',fecha:d(-22),grupo:g2,canal:'Presencial',categoria:'Uso de tierras',descripcion:'Reclaman demora en la devolución de área para pastoreo.',severidad:'Media',estado:'En atención',responsable:'Cierre de minas',satisfecho:'Pendiente',hist:[H('Recibida',22),H('En atención',15)]});
+ mk('quejas',{codigo:'Q-'+new Date().getFullYear()+'-003',fecha:d(-12),grupo:g1,canal:'WhatsApp',categoria:'Polvo / aire',descripcion:'Polvo en el camino por tránsito de volquetes del desmontaje.',severidad:'Alta',estado:'En evaluación',responsable:'Relaciones comunitarias',satisfecho:'Pendiente',hist:[H('Recibida',12),H('En evaluación',10)]});
+ mk('quejas',{codigo:'Q-'+new Date().getFullYear()+'-004',fecha:d(-4),grupo:g8,canal:'Oficio',categoria:'Empleo local',descripcion:'Solicitan participación en la revegetación.',severidad:'Baja',estado:'Recibida',responsable:'Relaciones comunitarias',satisfecho:'Pendiente',hist:[H('Recibida',4)]});
+ mk('quejas',{codigo:'Q-'+new Date().getFullYear()+'-005',fecha:d(-2),grupo:g1,canal:'Teléfono',categoria:'Daño a propiedad o ganado',descripcion:'Una alpaca cayó en zanja sin señalizar cerca del canal de coronación.',severidad:'Crítica',estado:'Recibida',responsable:'Seguridad',satisfecho:'Pendiente',hist:[H('Recibida',2)]});
+ mk('compromisos',{codigo:'C-001',descripcion:'Monitoreo participativo mensual de agua con el comité',grupo:g7,origen:'Acta de acuerdo',fechaLimite:d(25),responsable:'Medio ambiente',avance:60});
+ mk('compromisos',{codigo:'C-002',descripcion:'Señalizar y cercar la berma perimetral del tajo',grupo:g1,origen:'Acta de acuerdo',fechaLimite:d(-5),responsable:'Cierre de minas',avance:40});
+ mk('compromisos',{codigo:'C-003',descripcion:'Entregar informe de resultados de laboratorio',grupo:g7,origen:'Acta de acuerdo',fechaLimite:d(4),responsable:'Medio ambiente',avance:80});
+ mk('compromisos',{codigo:'C-004',descripcion:'Priorizar mano de obra local en revegetación (mín. 70 %)',grupo:g2,origen:'Plan de cierre',fechaLimite:d(60),responsable:'Cierre de minas',avance:20});
+ mk('compromisos',{codigo:'C-005',descripcion:'Remitir informe trimestral de avance a la municipalidad',grupo:g4,origen:'Convenio',fechaLimite:d(-9),responsable:'Relaciones comunitarias',avance:100,evidencia:'Oficio con cargo de recepción'});
+ const A=(codigo,actividad,componente,criterio,fase,i,f,real,peso,obs)=>mk('actividades',{codigo,actividad,componente,criterio,fase,inicio:d(i),fin:d(f),real,peso,responsable:'Cierre de minas',obs:obs||''});
+ A('3F-01','Perfilado y estabilización de taludes del tajo','Tajo Pampacancha','Estabilidad física','Cierre final',-120,30,70,8);
+ A('3F-02','Berma de seguridad y cerco perimetral','Tajo Pampacancha','Estabilidad física','Cierre final',-60,10,45,3,'Falta material de cerco');
+ A('3F-03','Cobertura de baja permeabilidad en botadero','Botadero de desmonte','Estabilidad geoquímica','Cierre final',-90,60,40,10);
+ A('3F-04','Canales de coronación y derivación','Pozas y canales','Estabilidad hidrológica','Cierre final',-75,-5,85,5);
+ A('3F-05','Limpieza y cierre de pozas de sedimentación','Pozas y canales','Estabilidad hidrológica','Cierre final',-30,45,20,3);
+ A('3F-06','Reposición de suelo orgánico en plataformas','Depósito de suelo orgánico','Revegetación / ecosistema','Cierre progresivo',-50,40,35,4);
+ A('3F-07','Revegetación con pastos nativos altoandinos','Depósito de suelo orgánico','Revegetación / ecosistema','Cierre progresivo',-10,120,5,4);
+ A('3F-08','Escarificado y cierre de vía de acarreo','Accesos y vía de acarreo','Estabilidad física','Cierre final',-20,50,25,3);
+ A('3F-09','Desmontaje de instalaciones auxiliares','Instalaciones auxiliares','Estabilidad física','Cierre final',-100,-10,100,4);
+ A('3F-10','Desenergización y retiro de líneas eléctricas','Sistema eléctrico','Estabilidad física','Cierre final',-45,15,30,2,'Espera de corte programado');
+ A('3F-11','Talleres de socialización del cierre','Otros','Social','Cierre progresivo',-90,90,55,1);
+ A('3F-12','Piezómetros y puntos de control topográfico','Tajo Pampacancha','Estabilidad hidrológica','Post-cierre',20,200,0,2);
+ const p1=mk('puntos',{codigo:'AS-PAM-01',tipo:'Agua superficial',descripcion:'Quebrada aguas abajo del tajo',frecuencia:'Mensual',gps:'-14.4590, -71.7810'});
+ const p2=mk('puntos',{codigo:'AS-PAM-02',tipo:'Agua superficial',descripcion:'Quebrada aguas arriba (punto blanco)',frecuencia:'Mensual'});
+ const p3=mk('puntos',{codigo:'CA-PAM-01',tipo:'Aire',descripcion:'Centro poblado Chilloroya',frecuencia:'Trimestral'});
+ const p4=mk('puntos',{codigo:'SU-PAM-01',tipo:'Suelo',descripcion:'Plataforma revegetada 2',frecuencia:'Semestral'});
+ const Lx=(punto,fe,parametro,valor)=>mk('lecturas',{punto,fecha:d(fe),parametro,valor,lab:'Laboratorio acreditado – ejemplo'});
+ [[-120,7.4,0.08,0.4,310],[-90,7.2,0.12,0.6,420],[-60,6.9,0.18,0.9,560],[-30,6.8,0.26,1.1,640]].forEach(([fe,ph,cu,zn,so])=>{Lx(p1,fe,'Agua · pH',ph);Lx(p1,fe,'Agua · Cobre total',cu);Lx(p1,fe,'Agua · Zinc total',zn);Lx(p1,fe,'Agua · Sulfatos',so)});
+ [[-90,7.6,0.02],[-30,7.5,0.03]].forEach(([fe,ph,cu])=>{Lx(p2,fe,'Agua · pH',ph);Lx(p2,fe,'Agua · Cobre total',cu)});
+ Lx(p3,-80,'Aire · PM10 (24 h)',62);Lx(p3,-20,'Aire · PM10 (24 h)',118);Lx(p3,-20,'Aire · PM2.5 (24 h)',31);
+ Lx(p4,-60,'Suelo · Arsénico',18);Lx(p4,-60,'Suelo · Plomo',41);
+ const R=(codigo,titulo,categoria,prob,imp,control,estado)=>mk('riesgos',{codigo,titulo,categoria,prob,imp,control,estado,responsable:'Cierre de minas'});
+ R('R-001','Deslizamiento de talud en pared norte del tajo','Estabilidad física',2,5,'Perfilado a ángulo de diseño y monitoreo topográfico','En tratamiento');
+ R('R-002','Drenaje ácido desde el botadero','Estabilidad geoquímica',3,5,'Cobertura de baja permeabilidad y monitoreo de sulfatos','En tratamiento');
+ R('R-003','Desborde de canales en lluvias extremas','Estabilidad hidrológica',3,3,'Diseño para periodo de retorno del estudio y limpieza antes de lluvias','Abierto');
+ R('R-004','Paralización por conflicto con posesionarios','Social / conflictividad',3,4,'Mesa de diálogo mensual y atención de quejas en plazo','Abierto');
+ R('R-005','Baja germinación de pastos por heladas','Revegetación / ecosistema',4,2,'Siembra en temporada de lluvias y especies nativas resistentes','Abierto');
+ R('R-006','Caída de personas o animales en zanjas','Seguridad',3,4,'Señalización, cercos y rondas','Abierto');
+ return D}
+async function loadDemo(){if(MODE==='connecting'){toast('Espera, todavía conectando…');return}const D=sample();toast('Cargando ejemplos…');const jobs=[];COLS.forEach(c=>D[c].forEach(r=>jobs.push([c,r])));
+ if(MODE==='cloud'){for(let i=0;i<jobs.length;i+=6)await Promise.all(jobs.slice(i,i+6).map(([c,r])=>Cloud.put(c,r)))}else{for(const c of COLS){S[c]=S[c].concat(D[c]);await kvSet('col:'+c,S[c])}}
+ toast('Datos de ejemplo cargados ✓');render()}
+async function delDemo(){const jobs=[];COLS.forEach(c=>S[c].filter(r=>r._demo).forEach(r=>jobs.push([c,r])));if(!jobs.length){toast('No hay datos de ejemplo');return}
+ if(MODE==='cloud'){for(let i=0;i<jobs.length;i+=6)await Promise.all(jobs.slice(i,i+6).map(([c,r])=>Cloud.del(c,r)))}else{for(const c of COLS){S[c]=S[c].filter(r=>!r._demo);await kvSet('col:'+c,S[c])}}
+ toast('Ejemplos borrados. ¡A trabajar!');render()}
+
+/* ============ confirmación y avisos ============ */
+let tT=null;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),3200)}
+function ask(msg,yes,cb){openSheet(`<div class="sh-h"><div><h2>¿Seguro?</h2></div><button class="x" type="button" data-close aria-label="Cerrar">×</button></div><p style="font-size:17px">${esc(msg)}</p><div class="fbtns"><button class="btn" type="button" data-close>No, volver</button><button class="btn dan" type="button" id="askYes">${esc(yes)}</button></div>`);$('#askYes').onclick=async()=>{closeSheet();await cb()}}
+
+/* ============ bienvenida ============ */
+function welcome(){const w=$('#welcome');const need=!CFG.welcomed||!CFG.usuario;if(!need){w.classList.remove('on');return}
+ const total=COLS.reduce((a,c)=>a+live(c).length,0);const cloudEmpty=MODE==='cloud'&&cloudLoaded()&&total===0;
+ const key=[MODE,CLOUD_TO,cloudLoaded(),cloudEmpty,total>0].join('|');if(w.classList.contains('on')&&w.dataset.m===key)return;w.dataset.m=key;const typed=$('#wName')?$('#wName').value:'';if(typed&&!CFG.usuario)CFG.usuario=typed;
+ w.innerHTML=`<div class="in"><svg viewBox="0 0 400 200" style="width:100%;height:auto;border-radius:18px;background:#164b4c" aria-hidden="true"><path d="M0 120 L70 60 L120 95 L180 40 L250 100 L310 55 L400 110 V200 H0Z" fill="#245f5e"/><path d="M60 200 L110 140 H290 L340 200Z" fill="#c8642a"/><path d="M95 182 H305 M110 164 H290 M125 150 H275" stroke="#f3b48c" stroke-width="5" stroke-linecap="round"/><g fill="#8fd19e">${[40,62,330,352,374,20].map((x,i)=>`<path d="M${x} 196 q4 -${14+i%3*5} 8 0z"/>`).join('')}</g><circle cx="335" cy="38" r="16" fill="#f6d27a"/></svg>
+ <h1>PACHA</h1><p>Gestión social y ambiental del cierre de minas: grupos de interés, quejas, compromisos, plan de cierre, monitoreo y riesgos. Todo en tu celular, con o sin señal.</p>
+ <label for="wName">¿Cómo te llamas? (aparecerá en lo que registres)</label><input id="wName" value="${esc(CFG.usuario)}" placeholder="Ej.: Piero Huanqui" autocomplete="name">
+ ${MODE==='connecting'?'<button class="btn ghost" type="button" disabled>Conectando con la base de datos del equipo…</button>':MODE==='cloud'&&!cloudLoaded()&&!CLOUD_TO?'<button class="btn ghost" type="button" disabled>Cargando datos del equipo…</button>':(MODE==='local'&&total===0)||cloudEmpty?`<button class="btn cu" type="button" data-w="demo">Empezar con datos de ejemplo</button><button class="btn ghost" type="button" data-w="empty">Empezar vacío</button>`:`<button class="btn cu" type="button" data-w="go">Entrar</button>`}
+ <p class="cr">${MODE==='cloud'?'Versión en línea: lo que guardes lo verá tu equipo.':MODE==='local'?'App instalada: los datos se guardan en este equipo.':''}<br>Creado por <b>Piero Huanqui</b> · v1.0</p></div>`;
+ w.classList.add('on')}
+
+/* ============ eventos ============ */
+document.addEventListener('click',async e=>{const t=e.target.closest('button,a,[data-open],[role=button]');if(!t)return;const ds=t.dataset;
+ if(t.id==='bMore'){openSheet(`<div class="sh-h"><div><h2>Todas las secciones</h2></div><button class="x" type="button" data-close aria-label="Cerrar">×</button></div><div class="menu">${NAV.map(n=>`<a href="#${n[0]}" data-close>${ic(n[2])}${n[1]}</a>`).join('')}</div><p class="note" style="margin-top:14px">PACHA v1.0 · Creado por Piero Huanqui</p>`);return}
+ if(t.id==='fab'){const v=view();const c=V2C[v]||(v==='monitoreo'?(MTAB==='puntos'?'puntos':'lecturas'):null);openSheet(`<div class="sh-h"><div><h2>¿Qué quieres registrar?</h2></div><button class="x" type="button" data-close aria-label="Cerrar">×</button></div><div class="menu">${['quejas','interacciones','compromisos','grupos','actividades','lecturas','puntos','riesgos'].map(k=>`<button type="button" data-new="${k}" ${k===c?'style="outline:3px solid var(--cu)"':''}>${ic(SCH[k].ic)}${esc(SCH[k].one)}</button>`).join('')}</div>`);return}
+ if(t.id==='btnSearch'){openSheet(`<div class="sh-h"><div><h2>Buscar en todo</h2></div><button class="x" type="button" data-close aria-label="Cerrar">×</button></div><input class="srch" id="gq" type="search" placeholder="Nombre, código, tema, parámetro…" aria-label="Buscar en todo"><div class="sres" id="gres"><p class="note">Escribe al menos 2 letras.</p></div>`);setTimeout(()=>$('#gq')&&$('#gq').focus(),60);return}
+ if(t.id==='sync'){if(MODE==='local'&&CFG.sheetsUrl)syncSheets(false);else location.hash='#ajustes';return}
+ if('close' in ds&&ds.close!==undefined){if(t.tagName==='A'){closeSheet();return}closeSheet();return}
+ if(ds.go){location.hash='#'+ds.go;return}
+ if(ds.open){e.preventDefault();openDetail(ds.open,ds.id);return}
+ if(ds.new){if((ds.new==='lecturas')&&!live('puntos').length){toast('Primero crea un punto de monitoreo');openForm('puntos');return}if(['interacciones','quejas'].includes(ds.new)&&!live('grupos').length){toast('Primero registra un grupo de interés');openForm('grupos');return}openForm(ds.new);return}
+ if(ds.newp){const pre={};pre[ds.pk]=CURDET&&CURDET[1];openForm(ds.newp,null,pre);return}
+ if(ds.edit){openForm(ds.edit,ds.id);return}
+ if(ds.del){const c=ds.del,id=ds.id;ask('Se eliminará este registro'+(MODE==='cloud'?' para todo el equipo':'')+'. No se puede deshacer.','Sí, eliminar',async()=>{await removeRec(c,id);toast('Eliminado');render()});return}
+ if(ds.chip){(F[ds.chip]=F[ds.chip]||{q:'',ch:'Todos'}).ch=ds.v;document.querySelectorAll('[data-chip="'+ds.chip+'"]').forEach(b=>b.classList.toggle('on',b===t));$('#list-'+ds.chip).innerHTML=listRows(ds.chip);return}
+ if(ds.mtab){MTAB=ds.mtab;render();return}
+ if(ds.heat){const[p,i]=ds.heat.split(',').map(Number);HEATSEL=HEATSEL&&HEATSEL[0]===p&&HEATSEL[1]===i?null:[p,i];render();return}
+ if(ds.csv){await download('PACHA_'+ds.csv+'_'+today()+'.csv',toCSV(ds.csv),'text/csv;charset=utf-8');return}
+ if(ds.rmf!=null&&FORM){FORM.fotos.splice(Number(ds.rmf),1);drawFotos();return}
+ if(ds.qst&&CURDET){const[c,id]=CURDET;const r=JSON.parse(JSON.stringify(get(c,id)));r.estado=ds.qst;r.hist=(r.hist||[]).concat([{t:Date.now(),e:r.estado,u:CFG.usuario||'—'}]);if(['Resuelta','Cerrada'].includes(r.estado)&&!r.respuesta)toast('Recuerda escribir la respuesta dada (botón Editar)');await save(c,r);toast('Estado: '+r.estado);render();openDetail(c,id);return}
+ if(ds.qav&&CURDET){const[c,id]=CURDET;const r=JSON.parse(JSON.stringify(get(c,id)));r[ds.qav]=Number($('#qRng').value);await save(c,r);toast('Avance guardado: '+r[ds.qav]+'%');render();openDetail(c,id);return}
+ if(ds.w){const n=$('#wName').value.trim();if(!n){toast('Escribe tu nombre para continuar');$('#wName').focus();return}CFG.usuario=n;CFG.welcomed=true;await saveCFG();$('#welcome').classList.remove('on');if(ds.w==='demo')await loadDemo();render();return}
+ const a=ds.act;if(!a)return;
+ if(a==='gps')return getGPS(t);
+ if(a==='delDemo')return ask('Se borrarán todos los datos de ejemplo'+(MODE==='cloud'?' para todo el equipo':'')+'. Lo que tú registraste se queda.','Sí, borrar ejemplos',delDemo);
+ if(a==='loadDemo')return loadDemo();
+ if(a==='wipe')return ask('Se borrará TODO lo guardado en este equipo (no lo que ya está en Google Sheets).','Sí, borrar todo',async()=>{for(const c of COLS){S[c]=[];await kvSet('col:'+c,[])}DIRTY=new Map();await saveDirty();CFG.lastSync=0;await saveCFG();toast('Equipo limpio');render()});
+ if(a==='saveUser'){CFG.usuario=$('#aUser').value.trim();await saveCFG();toast('Nombre guardado ✓');render();return}
+ if(a==='saveUrl'){const u=$('#aUrl').value.trim();if(u&&!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)){toast('La URL debe empezar con https://script.google.com/');return}CFG.sheetsUrl=u;if(u){COLS.forEach(c=>S[c].forEach(r=>DIRTY.set(c+'|'+r.id,r._u)));await saveDirty()}await saveCFG();render();if(u)syncSheets(false);return}
+ if(a==='syncNow')return syncSheets(false);
+ if(a==='install'){if(INSTALL){INSTALL.prompt();INSTALL=null}return}
+ if(a==='saveProj'){SH.proyecto=$('#aProy').value.trim()||SH.proyecto;SH.empresa=$('#aEmp').value.trim()||SH.empresa;O.sev.forEach(s=>{const v=Number($('#sla_'+CSS.escape(s)).value);if(v>0)SH.sla[s]=v});await STORE().shared();toast('Proyecto y plazos guardados ✓');render();return}
+ if(a==='saveLim'){const L=LIM(),keys=Object.keys(L),nl=keys.map(k=>({k,u:L[k].u||'',ref:L[k].ref||'',min:L[k].min??null,max:L[k].max??null}));document.querySelectorAll('[data-lim]').forEach(i=>{const x=nl[Number(i.dataset.lim)];const v=i.value.trim().replace(',','.');x[i.dataset.m]=v===''||isNaN(Number(v))?null:Number(v)});SH.limites=nl;await STORE().shared();toast('Límites guardados ✓');render();return}
+ if(a==='resetLim')return ask('Se volverán a los valores de referencia de fábrica.','Sí, restablecer',async()=>{SH.limites=null;await STORE().shared();render()});
+ if(a==='copyRep')return copy(resumen(),'Resumen copiado ✓ Pégalo en tu correo o WhatsApp');
+ if(a==='print'){try{window.print()}catch(e){toast('No se puede imprimir aquí')}return}
+ if(a==='backup'){const data={};COLS.forEach(c=>data[c]=S[c]);await download('PACHA_respaldo_'+today()+'.json',JSON.stringify({app:'PACHA',v:1,fecha:new Date().toISOString(),shared:SH,data}),'application/json');return}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#ov').classList.contains('on'))closeSheet();if((e.key==='Enter'||e.key===' ')&&e.target.matches('[role=button][data-open]')){e.preventDefault();openDetail(e.target.dataset.open,e.target.dataset.id)}});
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeSheet()});
+document.addEventListener('submit',e=>{if(e.target.id==='frm')submitForm(e)});
+document.addEventListener('input',e=>{const t=e.target;
+ if(t.dataset.srch){(F[t.dataset.srch]=F[t.dataset.srch]||{q:'',ch:'Todos'}).q=t.value;$('#list-'+t.dataset.srch).innerHTML=listRows(t.dataset.srch);return}
+ if(t.dataset.out){$('#'+t.dataset.out).textContent=t.value+'%';return}
+ if(t.id==='qRng'){$('#qOut').textContent=t.value+'%';return}
+ if(t.id==='gq'){const q=norm(t.value);const box=$('#gres');if(q.length<2){box.innerHTML='<p class="note">Escribe al menos 2 letras.</p>';return}const out=[];COLS.forEach(c=>live(c).forEach(r=>{if(norm(searchText(c,r)).includes(q))out.push([c,r])}));box.innerHTML=out.length?out.slice(0,40).map(([c,r])=>{const d=DISP[c](r);return `<button type="button" data-open="${c}" data-id="${esc(r.id)}"><small>${esc(SCH[c].one)}</small><b>${esc(d.t)}</b><small>${esc(d.s)}</small></button>`}).join(''):'<p class="note">Sin resultados.</p>'}});
+document.addEventListener('change',async e=>{const t=e.target;
+ if(t.dataset.act==='addFoto'&&FORM){const fs=[...t.files].slice(0,4-FORM.fotos.length);for(const f of fs){try{FORM.fotos.push(await compress(f))}catch(err){toast(err.message)}}drawFotos();return}
+ if(t.dataset.act==='restore'&&t.files[0]){await restore(t.files[0]);t.value='';return}
+ if(t.name==='punto'&&FORM&&FORM.c==='lecturas'){const p=get('puntos',t.value);const m=p&&TIPO2M[p.tipo];const sel=$('#f_parametro');if(m&&sel&&!sel.value){const first=[...sel.options].find(o=>o.value.startsWith(m+' · '));if(first)sel.value=first.value}}});
+window.addEventListener('hashchange',()=>{closeSheet();HEATSEL=null;render();window.scrollTo(0,0)});
+window.addEventListener('online',()=>{setSync();scheduleSync()});window.addEventListener('offline',setSync);
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL=e;if(view()==='ajustes')render()});
+
+/* ============ arranque ============ */
+(async()=>{
+ await Local.init();
+ const hasClaude=!!(window.claude&&typeof window.claude.use==='function');
+ if(hasClaude){MODE='connecting'}
+ render();
+ if(!FRAMED&&'serviceWorker' in navigator&&location.protocol!=='file:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+ if(hasClaude){
+  try{DL=await window.claude.use('downloads')}catch(e){DL=null}
+  let db=null;try{db=await Promise.race([window.claude.use('db'),new Promise(r=>setTimeout(()=>r(null),25000))])}catch(e){db=null}
+  if(db){MODE='cloud';SH=Object.assign({},SH);COLS.forEach(c=>S[c]=[]);Cloud.init(db);render()}
+  else{MODE='local';render();toast('Sin conexión al equipo: guardando solo en este navegador')}
+ }else if(CFG.sheetsUrl){syncSheets(true)}
+ setInterval(()=>{if(MODE==='local'&&CFG.sheetsUrl&&DIRTY.size&&navigator.onLine)syncSheets(true)},60000);
+})();
+}
+</script>
+</body>
+</html>
